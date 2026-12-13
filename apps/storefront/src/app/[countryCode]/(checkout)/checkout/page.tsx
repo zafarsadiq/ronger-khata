@@ -4,17 +4,29 @@ import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
 import CheckoutForm from "@modules/checkout/templates/checkout-form"
 import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { isCartBlockedByProofs } from "@lib/data/custom-stickers"
+import { notFound, redirect } from "next/navigation"
 
 export const metadata: Metadata = {
   title: "Checkout",
 }
 
-export default async function Checkout() {
+export default async function Checkout(props: {
+  params: Promise<{ countryCode: string }>
+}) {
+  const { countryCode } = await props.params
   const cart = await retrieveCart()
 
   if (!cart) {
     return notFound()
+  }
+
+  // Direct visits to /checkout are bounced while a custom proof is unapproved.
+  if (
+    cart.items?.some((i) => i.metadata?.custom) &&
+    (await isCartBlockedByProofs(cart.id))
+  ) {
+    redirect(`/${countryCode}/account/proofs`)
   }
 
   const customer = await retrieveCustomer()

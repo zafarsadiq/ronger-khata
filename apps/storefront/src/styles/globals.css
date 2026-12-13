@@ -110,3 +110,20 @@
     @apply text-[32px] leading-[44px] font-semibold;
   }
 }
+
+/* Brand tokens from the design prototype. */
+:root {
+  --rk-navy: #041a35;
+  --rk-yellow: #f9c21a;
+  --rk-paper: #f8f4ec;
+}
+
+/* Bangla needs more line height and must wrap long words instead of clipping. */
+html[lang="bn"] body {
+  font-family: var(--font-hind), system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+body {
+  overflow-wrap: anywhere;
+}

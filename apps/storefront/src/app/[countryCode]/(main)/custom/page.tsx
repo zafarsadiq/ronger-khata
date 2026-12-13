@@ -1,0 +1,67 @@
+import { retrieveCustomer } from "@lib/data/customer"
+import { listProducts } from "@lib/data/products"
+import { getRegion } from "@lib/data/regions"
+import { getDictionary } from "@lib/i18n"
+import Configurator from "@modules/custom-stickers/components/configurator"
+import { Metadata } from "next"
+import { notFound } from "next/navigation"
+
+export const metadata: Metadata = {
+  title: "Custom stickers",
+}
+
+export default async function CustomStickersPage(props: {
+  params: Promise<{ countryCode: string }>
+  searchParams: Promise<{ type?: string }>
+}) {
+  const { countryCode } = await props.params
+  const { type } = await props.searchParams
+  const region = await getRegion(countryCode)
+
+  if (!region) {
+    return notFound()
+  }
+
+  const [{ dict, locale }, customer, listing] = await Promise.all([
+    getDictionary(),
+    retrieveCustomer(),
+    listProducts({
+      countryCode,
+      queryParams: { limit: 100, fields: "id,title,handle,metadata,*variants" },
+    }),
+  ])
+
+  // Custom sticker products are ordinary products whose metadata sets
+  // `custom_type` (it selects the pricing tiers). The first variant is used.
+  const products = listing.response.products.flatMap((p) => {
+    const customType = p.metadata?.custom_type
+    const variantId = p.variants?.[0]?.id
+
+    return typeof customType === "string" && variantId
+      ? [{ type: customType, title: p.title, variantId }]
+      : []
+  })
+
+  return (
+    <div className="content-container py-12">
+      <Configurator
+        dict={dict}
+        locale={locale}
+        countryCode={countryCode}
+        currencyCode={region.currency_code}
+        products={products}
+        initialType={type}
+        loggedIn={!!customer}
+        limits={{
+          min: Number(process.env.STICKER_MIN_SIZE_IN ?? 1),
+          max: Number(process.env.STICKER_MAX_SIZE_IN ?? 12),
+          maxMb: Number(process.env.STICKER_UPLOAD_MAX_MB ?? 50),
+          mimeTypes: (
+            process.env.STICKER_UPLOAD_MIME_TYPES ??
+            "image/png,image/jpeg,image/svg+xml,application/pdf"
+          ).split(","),
+        }}
+      />
+    </div>
+  )
+}

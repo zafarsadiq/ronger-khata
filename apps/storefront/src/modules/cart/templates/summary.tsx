@@ -10,6 +10,9 @@ import { HttpTypes } from "@medusajs/types"
 
 type SummaryProps = {
   cart: HttpTypes.StoreCart
+  proofBlocked?: boolean
+  proofMessage?: string
+  proofLink?: string
 }
 
 function getCheckoutStep(cart: HttpTypes.StoreCart) {
@@ -22,7 +25,12 @@ function getCheckoutStep(cart: HttpTypes.StoreCart) {
   }
 }
 
-const Summary = ({ cart }: SummaryProps) => {
+const Summary = ({
+  cart,
+  proofBlocked = false,
+  proofMessage,
+  proofLink,
+}: SummaryProps) => {
   const step = getCheckoutStep(cart)
 
   return (
@@ -33,12 +41,21 @@ const Summary = ({ cart }: SummaryProps) => {
       <DiscountCode cart={cart} />
       <Divider />
       <CartTotals totals={cart} />
-      <LocalizedClientLink
-        href={"/checkout?step=" + step}
-        data-testid="checkout-button"
-      >
-        <Button className="w-full h-10">Go to checkout</Button>
-      </LocalizedClientLink>
+      {proofBlocked ? (
+        <div data-testid="proof-blocked">
+          <p className="mb-2 text-small-regular">{proofMessage}</p>
+          <LocalizedClientLink href="/account/proofs">
+            <Button className="w-full h-10">{proofLink}</Button>
+          </LocalizedClientLink>
+        </div>
+      ) : (
+        <LocalizedClientLink
+          href={"/checkout?step=" + step}
+          data-testid="checkout-button"
+        >
+          <Button className="w-full h-10">Go to checkout</Button>
+        </LocalizedClientLink>
+      )}
     </div>
   )
 }

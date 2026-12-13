@@ -1,14 +1,26 @@
+import { getAppLocale } from "@lib/i18n"
 import { getBaseURL } from "@lib/util/env"
 import { Metadata } from "next"
+import { Hind_Siliguri } from "next/font/google"
 import "styles/globals.css"
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
 }
 
-export default function RootLayout(props: { children: React.ReactNode }) {
+// Covers both Bangla and Latin glyphs, so mixed text keeps one consistent face.
+const hind = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-hind",
+  display: "swap",
+})
+
+export default async function RootLayout(props: { children: React.ReactNode }) {
+  const locale = await getAppLocale()
+
   return (
-    <html lang="en" data-mode="light">
+    <html lang={locale} data-mode="light" className={hind.variable}>
       <head>
         <link rel="ucp" href="/.well-known/ucp" />
       </head>

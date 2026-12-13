@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>স্টিকার ঘর · Sticker Ghor</title>
+<meta name="claude:search" content="Bilingual Bangla and English print-on-demand sticker store prototype. Browse pre-made stickers, configure custom stickers with artwork upload and inch-based area pricing, review and approve proofs in a customer dashboard, plus banner and signboard printing. Dark navy and yellow design, like a sticker or print shop storefront.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#041a35;--card:#162a45;--line:#2b4262;--ink:#f3f6fb;--mute:#aab8cc;--y:#f9c21a;--navy:#06264a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Hind Siliguri",system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.w{max-width:1100px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 20px;max-width:1100px;margin:0 auto}
+.logo{font-weight:700;font-size:20px;color:var(--y);margin-right:auto}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{padding:6px 12px;border-radius:8px;color:var(--mute);font-weight:500}
+nav a.on,nav a:hover{color:var(--ink);background:var(--card)}
+.btn{display:inline-block;background:var(--y);color:#041a35;font:600 16px inherit;font-family:inherit;border:0;border-radius:10px;padding:12px 20px;cursor:pointer}
+.btn.g{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.sm{padding:6px 12px;font-size:14px;border-radius:8px}
+.badge{display:inline-block;background:var(--y);color:#041a35;font-weight:700;font-size:13px;border-radius:99px;padding:1px 12px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.35;margin:12px 0}
+h2{font-size:clamp(22px,3.5vw,30px);line-height:1.4;margin:0 0 8px}
+p{margin:0 0 12px}.mute{color:var(--mute)}
+section{padding:48px 0}
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 24px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.opt b{display:block}.opt span{font-size:14px;color:var(--mute)}
+.art{display:grid;justify-items:center;gap:0}
+.ban{width:min(100%,450px);background:var(--y);color:var(--navy);border-radius:16px;padding:14px;box-shadow:0 12px 30px #0006}
+.ban div{border:3px dashed var(--navy);border-radius:10px;text-align:center;padding:22px 10px;position:relative}
+.ban div i{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--navy)}
+.ban strong{display:block;font-size:clamp(30px,5vw,46px);line-height:1.2}
+.sign{width:min(76%,370px);background:#fff;border-radius:16px;padding:12px;margin-top:20px;position:relative}
+.sign div{background:var(--navy);color:var(--y);font-weight:700;font-size:clamp(26px,4vw,36px);text-align:center;border-radius:6px;padding:8px}
+.sign::before,.sign::after{content:"";position:absolute;bottom:-40px;width:8px;height:40px;background:#9aa9c4}
+.sign::before{left:12%}.sign::after{right:12%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.tc b{display:block}.tc:hover{border-color:var(--y)}h3{font-size:18px;margin:24px 0 10px}
+.sw{height:96px;border-radius:10px;display:grid;place-items:center;font-size:34px;margin-bottom:10px;background:var(--navy)}
+.tag{display:inline-block;font-size:13px;border:1px solid var(--line);border-radius:99px;padding:0 10px;margin:0 4px 4px 0;color:var(--mute);cursor:pointer;background:none;font-family:inherit}
+.tag.on{background:var(--y);color:#041a35;border-color:var(--y)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;counter-reset:s}
+.steps .card{counter-increment:s}.steps .card::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--y);color:#041a35;font-weight:700;margin-bottom:8px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit}
+input[type=range]{padding:0;accent-color:var(--y)}
+label{display:block;font-weight:500;margin:12px 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cfg{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.pv{background:repeating-conic-gradient(#0d2744 0 25%,#12315a 0 50%) 0 0/20px 20px;border-radius:14px;min-height:260px;display:grid;place-items:center;padding:16px;overflow:hidden}
+.pv img{max-width:100%;max-height:100%;border-radius:6px}
+.price{font-size:30px;font-weight:700;color:var(--y)}
+.err{color:#ff9b9b}
+.st{font-size:13px;font-weight:600;border-radius:99px;padding:1px 10px;background:var(--line)}
+.st.ok{background:#1f7a4d}.st.rv{background:var(--y);color:#041a35}
+.msg{border-left:3px solid var(--line);padding:2px 12px;margin:8px 0;font-size:15px}.msg.a{border-color:var(--y)}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:10px}
+summary{font-weight:600;cursor:pointer}
+footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mute);font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--y);color:#041a35;font-weight:600;padding:10px 18px;border-radius:10px;z-index:9}
+.ann{background:var(--y);color:#041a35;text-align:center;font:600 13px/1.2 "Hind Siliguri",sans-serif;padding:9px 10px}
+.logo b{background:var(--y);color:#041a35;border-radius:6px;padding:0 8px}.bar .logo{margin-right:0}#hs{flex:0 1 200px;margin-right:auto;padding:6px 12px}
+.lt{background:#f8f4ec;color:#041a35;padding:40px 0}.lt+.lt{padding-top:0}.lt .mute{color:#566a85}.lt .card{background:#fff;border-color:#e8e0cf;color:#041a35}.lt .card.dkc{background:#041a35;color:#fff;border-color:#041a35}.lt .dkc .mute{color:#aab8cc}.lt h2,.lt h3{color:#041a35}.lt details{background:#fff;border-color:#e8e0cf}.lt .tc:hover{border-color:#041a35}.tc .mute{display:block}
+.ic{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;font-size:22px;margin-bottom:10px}
+.hl{background:var(--y);color:#041a35;border-radius:10px;padding:0 10px;white-space:nowrap}
+.col{position:relative;height:320px;max-width:340px;margin:0 auto;width:100%}.col i{position:absolute;display:grid;place-items:center;font-style:normal;border:6px solid #fff;border-radius:26px;box-shadow:0 10px 24px #0006}
+.st2{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;border:5px solid #fff;font-size:38px;font-style:normal;box-shadow:0 4px 12px #0003;font-weight:700;color:#041a35}
+.dk0{padding:48px 0}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;min-width:420px}th{background:#041a35;color:#fff;text-align:left;padding:12px 16px}td{padding:12px 16px;border-top:1px solid #e8e0cf}
+.cta{background:var(--y);color:#041a35;border-radius:18px;padding:28px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.cta .btn{background:#041a35;color:#fff}
+.ft{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:24px}.ft a{display:block;color:var(--mute)}.ft b{color:var(--ink)}footer{background:#031225;padding:40px 0 20px}
+@media(max-width:800px){.ft{grid-template-columns:1fr 1fr}}
+@media(max-width:800px){.hero,.cfg{grid-template-columns:1fr}.opts{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.sign{animation:b 4s ease-in-out infinite}@keyframes b{50%{transform:translateY(-6px)}}}
+</style>
+</head>
+<body>
+<div class="ann" id="ann"></div><header><div class="bar"><a class="logo" href="#home">রঙের <b>খাতা</b></a><input id="hs" aria-label="Search"><nav id="nav"></nav><button class="btn g sm" id="lang" aria-label="Language"></button></div></header>
+<main id="app"></main>
+<footer><div class="w" id="foot"></div></footer>
+<script>
+const $=s=>document.querySelector(s);
+const D={bn:{best:"বেস্ট সেলার",ty_t:"আপনার স্টিকারের ধরন বেছে নিন",ty_s:"আকার বা ফিনিশ বেছে নিন, সাইজ ও দাম দেখুন। প্রতিটি অর্ডারে ফ্রি অনলাইন প্রুফ।",g1:"সবচেয়ে জনপ্রিয়",g2:"আকার অনুযায়ী",g3:"ফিনিশ অনুযায়ী",g4:"স্পেশালিটি",ns:"কোনটা নেবেন বুঝতে পারছেন না?",nsd:"ডাই-কাট দিয়ে শুরু করুন। এটি আপনার আর্টওয়ার্কের চারপাশ ধরে কাটা, প্রায় সব ডিজাইনে মানায়, আর প্রিন্টের আগে ফ্রি প্রুফ পাবেন।",nsb:"ডাই-কাট দিয়ে শুরু করুন",home:"হোম",shop:"শপ",custom:"কাস্টম স্টিকার",acct:"আমার অর্ডার",help:"সাহায্য",cart:"কার্ট",
+new:"নতুন সার্ভিস",h1:"স্টিকারের বাইরেও — বড় ব্যানার ও সাইনবোর্ড",
+sub:"দোকান, অফার বা অনুষ্ঠানের জন্য বড় সাইজের প্রিন্ট দরকার? পিভিসি পানা ব্যানার ও সাইনবোর্ডের কাজও আমরা করি।",
+o1:"পিভিসি পানা ব্যানার",o1d:"অফার, উদ্বোধন ও ইভেন্টের জন্য",o2:"সাইনবোর্ড",o2d:"দোকান ও অফিসের নামফলক",
+o3:"আপনার মাপে প্রিন্ট",o3d:"যেকোনো সাইজে ডিজাইন ও প্রিন্ট",o4:"ফ্রি প্রুফ",o4d:"প্রিন্টের আগে ডিজাইন দেখে নিন",
+quote:"দাম জানতে যোগাযোগ করুন",yb:"আপনার ব্যানার",ys:"পিভিসি পানা · বড় সাইজ",sb:"সাইনবোর্ড",
+hh:"আপনার ডিজাইন, আপনার মাপ",hs:"তৈরি স্টিকার কিনুন, অথবা নিজের আর্টওয়ার্ক আপলোড করে কাস্টম স্টিকার অর্ডার করুন।",
+c1:"কাস্টম স্টিকার বানান",c2:"তৈরি স্টিকার দেখুন",
+how:"কাস্টম অর্ডার কীভাবে হয়",s1:"আর্টওয়ার্ক আপলোড করুন",s1d:"টাইপ ও সাইজ ইঞ্চিতে ঠিক করুন, দাম সঙ্গে সঙ্গে দেখুন।",s2:"আমরা প্রুফ বানাই",s2d:"প্রুফ তৈরি হলে SMS ও ইমেইলে জানাব।",s3:"দেখুন বা বদলাতে বলুন",s3d:"মন্তব্য লিখুন, নতুন প্রুফ পাবেন।",s4:"অ্যাপ্রুভ করে পেমেন্ট",s4d:"অ্যাপ্রুভের পরেই প্রিন্ট শুরু হয়।",
+rev:"গ্রাহকদের কথা",r1:"প্রুফ দেখে নিতে পারায় ভুল হয়নি। রঙ একদম মিলেছে।",r2:"মোবাইল থেকেই সব হয়ে গেল, ডেলিভারিও দ্রুত।",
+shop_t:"তৈরি স্টিকার",search:"নাম বা ট্যাগ দিয়ে খুঁজুন",all:"সব",add:"কার্টে দিন",added:"কার্টে যোগ হয়েছে",none:"কিছু পাওয়া যায়নি। অন্য ট্যাগ বেছে নিন।",
+cu_t:"কাস্টম স্টিকার",type:"স্টিকারের ধরন",upl:"আর্টওয়ার্ক আপলোড (PNG, JPG, SVG, PDF · সর্বোচ্চ ৫০ MB)",w:"প্রস্থ (ইঞ্চি)",h:"উচ্চতা (ইঞ্চি)",lock:"অনুপাত ঠিক রাখুন",qty:"পরিমাণ",
+size:"সাইজ",area:"ক্ষেত্রফল",sqin:"বর্গ ইঞ্চি",range:"এই ধরনের জন্য সাইজ ১–১২ ইঞ্চি",tot:"মোট দাম",noTier:"এই ক্ষেত্রফলের জন্য দাম নির্ধারিত নেই। সাইজ কমান বা বাড়ান।",
+needFile:"আগে আর্টওয়ার্ক আপলোড করুন।",badFile:"ফাইল ধরন বা সাইজ গ্রহণযোগ্য নয়।",submit:"প্রুফের জন্য জমা দিন",pv0:"আর্টওয়ার্কের প্রিভিউ এখানে দেখাবে",
+done:"জমা হয়েছে। অর্ডার এখন “প্রুফের অপেক্ষায়”।",
+ac_t:"আমার অর্ডার",empty:"এখনো কোনো কাস্টম অর্ডার নেই।",await:"প্রুফের অপেক্ষায়",review:"প্রুফ দেখুন",appr:"অ্যাপ্রুভড",
+demo:"ডেমো: টিম প্রুফ আপলোড করল",fb:"পরিবর্তনের অনুরোধ লিখুন",send:"পাঠান",approve:"প্রুফ অ্যাপ্রুভ করুন",ver:"সংস্করণ",
+adm:"স্টোর টিম",you:"আপনি",reply:"ডেমো: টিমের উত্তর ও নতুন প্রুফ",checkout:"চেকআউটে যান",blocked:"চেকআউট বন্ধ: সব কাস্টম আইটেমের প্রুফ অ্যাপ্রুভ হতে হবে।",
+cart_t:"কার্ট",ok_co:"চেকআউটে যেতে প্রস্তুত (ডেমো)",
+faq:"সচরাচর প্রশ্ন",q1:"প্রুফ কী?",a1:"প্রিন্টের আগে আমরা আপনার ডিজাইনের একটি ডিজিটাল নমুনা পাঠাই। আপনি অ্যাপ্রুভ না করা পর্যন্ত প্রিন্ট শুরু হয় না।",
+q2:"কখন পেমেন্ট করব?",a2:"প্রুফ অ্যাপ্রুভের পরে। তার আগে চেকআউট বন্ধ থাকে।",q3:"কোন ফাইল দেওয়া যাবে?",a3:"PNG, JPG, SVG ও PDF। সাইজের সীমা অ্যাডমিন ঠিক করেন।",
+contact:"যোগাযোগ",ct:"ফোন, ইমেইল বা ঠিকানা এখানে বসবে।",priv:"প্রাইভেসি পলিসি",terms:"শর্তাবলী"},
+en:{best:"Best sellers",ty_t:"Pick your sticker type",ty_s:"Choose a shape or finish to see sizes and pricing. Every order gets a free online proof.",g1:"Most popular",g2:"Shop by shape",g3:"Shop by finish",g4:"Specialty",ns:"Not sure which to pick?",nsd:"Start with die-cut. It’s cut around your artwork, suits almost any design, and you approve a free proof before anything prints.",nsb:"Start with die-cut",home:"Home",shop:"Shop",custom:"Custom stickers",acct:"My orders",help:"Help",cart:"Cart",
+new:"New service",h1:"Beyond stickers: large banners and signboards",
+sub:"Need a big print for a shop, an offer or an event? We also make PVC flex banners and signboards.",
+o1:"PVC flex banners",o1d:"For offers, openings and events",o2:"Signboards",o2d:"Shop and office nameplates",
+o3:"Printed to your size",o3d:"Design and print at any size",o4:"Free proof",o4d:"See the design before it prints",
+quote:"Contact us for a price",yb:"Your banner",ys:"PVC flex · large size",sb:"Signboard",
+hh:"Your design, your size",hs:"Buy ready-made stickers, or upload your own artwork and order custom ones.",
+c1:"Make custom stickers",c2:"Browse ready-made",
+how:"How a custom order works",s1:"Upload your artwork",s1d:"Pick a type and size in inches. The price updates live.",s2:"We prepare a proof",s2d:"We notify you by SMS and email when it’s ready.",s3:"Review or request changes",s3d:"Leave a comment and get a new proof.",s4:"Approve, then pay",s4d:"Printing starts only after approval.",
+rev:"What customers say",r1:"Seeing the proof first meant no mistakes. The colours matched exactly.",r2:"Everything worked from my phone, and delivery was quick.",
+shop_t:"Ready-made stickers",search:"Search by name or tag",all:"All",add:"Add to cart",added:"Added to cart",none:"Nothing found. Try another tag.",
+cu_t:"Custom stickers",type:"Sticker type",upl:"Upload artwork (PNG, JPG, SVG, PDF · max 50 MB)",w:"Width (in)",h:"Height (in)",lock:"Lock aspect ratio",qty:"Quantity",
+size:"Size",area:"Area",sqin:"sq in",range:"Size for this type: 1–12 inches",tot:"Total price",noTier:"No price is set for this area. Make the size smaller or larger.",
+needFile:"Upload your artwork first.",badFile:"This file type or size isn’t accepted.",submit:"Submit for proof",pv0:"Your artwork preview shows here",
+done:"Submitted. The order is now “Awaiting proof”.",
+ac_t:"My orders",empty:"No custom orders yet.",await:"Awaiting proof",review:"Proof ready",appr:"Approved",
+demo:"Demo: team uploads proof",fb:"Describe the changes you need",send:"Send",approve:"Approve proof",ver:"Version",
+adm:"Store team",you:"You",reply:"Demo: team replies with a new proof",checkout:"Go to checkout",blocked:"Checkout is blocked until every custom item has an approved proof.",
+cart_t:"Cart",ok_co:"Ready for checkout (demo)",
+faq:"FAQ",q1:"What is a proof?",a1:"A digital sample of your design, sent before printing. Nothing prints until you approve it.",
+q2:"When do I pay?",a2:"After you approve the proof. Checkout stays closed until then.",q3:"Which files can I upload?",a3:"PNG, JPG, SVG and PDF. The store admin sets the size limit.",
+contact:"Contact",ct:"Phone, email and address go here.",priv:"Privacy policy",terms:"Terms"}};
+const PRE=[["🐱","বিড়াল","Cat",["cute","animal"],40],["🌿","পাতা","Leaf",["nature","plant"],35],["🚀","রকেট","Rocket",["space","fun"],45],["☕","কফি","Coffee",["food","cute"],40],["🌙","চাঁদ","Moon",["space","nature"],35],["🎧","গান","Music",["fun"],50],["🐟","ইলিশ","Hilsa",["food","animal"],45],["🌸","ফুল","Flower",["nature","cute"],35]];
+const CT=[["Die-cut","ডাই-কাট",1],["Circle","গোল",1],["Holographic","হলোগ্রাফিক",1.6],["Rectangle","আয়তাকার",1],["Square","বর্গাকার",1],["Oval","ডিম্বাকার",1],["Rounded corner","গোল কোণা",1.1],["Kiss-cut","কিস-কাট",1.1],["Sticker sheet","স্টিকার শিট",2],["Bumper","বাম্পার",1.8],["Magnet","ম্যাগনেট",2.2],["Glitter","গ্লিটার",1.7],["Clear","স্বচ্ছ",1.3]];
+const TIERS=[[0,4,60],[4,9,120],[9,25,260],[25,64,600],[64,144,1300]];
+let L="bn",R="home",tag="all",q="",cart=0,orders=[],f={w:3,h:3,type:0,qty:50,file:null,url:"",lock:true,ar:1};
+try{L=localStorage.getItem("lang")||(Intl.DateTimeFormat().resolvedOptions().timeZone==="Asia/Dhaka"?"bn":"en")}catch(e){L=(navigator.language||"").startsWith("bn")?"bn":"en"}
+const t=k=>D[L][k]||k;
+const n=x=>L==="bn"?String(x).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]):String(x);
+const tk=x=>"৳"+n(x.toLocaleString("en-US"));
+function toast(m){const e=document.createElement("div");e.className="toast";e.textContent=m;document.body.append(e);setTimeout(()=>e.remove(),2200)}
+function tier(a){return TIERS.find(r=>a>=r[0]&&a<r[1])}
+function calc(){const a=f.w*f.h,r=tier(a);return{a,r,p:r?Math.round(r[2]*CT[f.type][2]*f.qty/10)*10:null}}
+const V={
+home(){return H()},
+home_old(){return`<section><h2>${t("hh")}</h2><p class="mute">${t("hs")}</p><p><a class="btn" href="#custom">${t("c1")}</a> <a class="btn g" href="#shop">${t("c2")}</a></p></section>
+<section style="border-top:1px solid var(--line)"><h2>${t("best")}</h2><div class="grid">${PRE.slice(0,4).map(card).join("")}</div></section>
+<section class="hero" style="border-top:1px solid var(--line)"><div><span class="badge">${t("new")}</span><h1>${t("h1")}</h1><p class="mute" style="max-width:480px">${t("sub")}</p>
+<div class="opts">${[1,2,3,4].map(i=>`<div class="opt"><b>${t("o"+i)}</b><span>${t("o"+i+"d")}</span></div>`).join("")}</div>
+<a class="btn" href="#help">${t("quote")}</a></div>
+<div class="art" aria-hidden="true"><div class="ban"><div><i style="top:6px;left:6px"></i><i style="top:6px;right:6px"></i><i style="bottom:6px;left:6px"></i><i style="bottom:6px;right:6px"></i><strong>${t("yb")}</strong>${t("ys")}</div></div><div class="sign"><div>${t("sb")}</div></div></div></section>
+${types()}
+<section style="border-top:1px solid var(--line)"><h2>${t("how")}</h2><div class="steps">${[1,2,3,4].map(i=>`<div class="card"><b>${t("s"+i)}</b><p class="mute">${t("s"+i+"d")}</p></div>`).join("")}</div></section>
+<section style="border-top:1px solid var(--line)"><h2>${t("rev")}</h2><div class="grid"><div class="card">“${t("r1")}”</div><div class="card">“${t("r2")}”</div></div></section>`},
+shop(){const tags=["all",...new Set(PRE.flatMap(p=>p[3]))];
+const list=PRE.filter(p=>(tag==="all"||p[3].includes(tag))&&(!q||(p[1]+p[2]+p[3].join()).toLowerCase().includes(q.toLowerCase())));
+return`<section><h2>${t("shop_t")}</h2><input id="q" placeholder="${t("search")}" value="${q}" aria-label="${t("search")}"><p style="margin-top:12px">${tags.map(g=>`<button class="tag ${g===tag?"on":""}" data-tag="${g}">${g==="all"?t("all"):"#"+g}</button>`).join("")}</p>
+<div class="grid">${list.map(card).join("")||`<p class="mute">${t("none")}</p>`}</div></section>`},
+custom(){const c=calc();return`<section><h2>${t("cu_t")}</h2><p class="mute">${t("range")}</p><div class="cfg"><div>
+<div class="pv" id="pv">${f.url?`<img id="img" alt="" src="${f.url}" style="width:${Math.min(100,f.w*8+20)}%">`:`<span class="mute">${t("pv0")}</span>`}</div></div>
+<div><label for="ty">${t("type")}</label><select id="ty">${CT.map((x,i)=>`<option value="${i}" ${i===f.type?"selected":""}>${L==="bn"?x[1]:x[0]}</option>`).join("")}</select>
+<label for="fl">${t("upl")}</label><input type="file" id="fl" accept=".png,.jpg,.jpeg,.svg,.pdf">
+<div class="two"><div><label for="w">${t("w")}</label><input type="number" id="w" min="1" max="12" step="0.25" value="${f.w}"></div><div><label for="h">${t("h")}</label><input type="number" id="h" min="1" max="12" step="0.25" value="${f.h}"></div></div>
+<label for="sl">${t("size")}</label><input type="range" id="sl" min="1" max="12" step="0.25" value="${f.w}">
+<label style="font-weight:400"><input type="checkbox" id="lk" style="width:auto" ${f.lock?"checked":""}> ${t("lock")}</label>
+<label for="qt">${t("qty")}</label><input type="number" id="qt" min="1" value="${f.qty}">
+<p style="margin-top:16px" id="sum">${sum(c)}</p>
+<button class="btn" id="sub">${t("submit")}</button></div></div></section>`},
+acct(){return`<section><h2>${t("ac_t")}</h2>${orders.length?orders.map(oc).join(""):`<p class="mute">${t("empty")}</p>`}
+<div class="card" style="margin-top:20px"><b>${t("cart_t")}</b> · ${n(cart)} ${t("shop")}<p class="mute" style="margin:6px 0 10px" id="cmsg"></p><button class="btn" id="co">${t("checkout")}</button></div></section>`},
+help(){return`<section><h2>${t("faq")}</h2>${[1,2,3].map(i=>`<details><summary>${t("q"+i)}</summary><p class="mute" style="margin-top:8px">${t("a"+i)}</p></details>`).join("")}
+<h2 style="margin-top:32px">${t("contact")}</h2><p class="mute">${t("ct")}</p></section>`}};
+const TI=["✂️","⭕","🌈","▭","⬛","🥚","🔲","📄","🗂️","🚗","🧲","✨","🔵"],TC=["#f9c21a","#5b9dff","#c58bff","#ff9a7a","#3ec98b","#ffb3c7","#f9c21a","#ff7a59","#3ec98b","#5b9dff","#ff7a59","#f9c21a","#9fd0ff"];
+const BS=[["🌅","সূর্যাস্ত ঢেউ","Sunset wave","#f9c21a",632,0],["অ","বাংলা বর্ণমালা","Bangla alphabet","#ff7a59",675,7],["🛺","রিকশা আর্ট","Rickshaw art","#3ec98b",638,0],["🐟","ইলিশ","Hilsa","#5b9dff",630,7]];
+const b=(x,y)=>L==="bn"?x:y;
+const FQ=[["স্টিকার কবে পৌঁছাবে?","When will my stickers arrive?","প্রুফ অনুমোদনের পর ২ কার্যদিবসে প্রিন্ট হয়। ডেলিভারির সময় ঠিকানা অনুযায়ী আলাদা।","Printing takes 2 business days after proof approval. Delivery time depends on your address."],["প্রিন্টের আগে কি প্রুফ দেখতে পাব?","Will I see a proof before printing?","হ্যাঁ। প্রতিটি অর্ডারে ফ্রি ডিজিটাল প্রুফ পাবেন এবং অনুমোদন না দিলে প্রিন্ট শুরু হয় না।","Yes. Every order gets a free digital proof, and nothing prints until you approve it."],["আমার আর্টওয়ার্ক তৈরি না থাকলে?","What if my artwork isn’t ready?","আগে দাম দেখে নিন, আর্টওয়ার্ক পরে পাঠাতে পারবেন। ডিজাইনে সাহায্যও চাইতে পারেন।","Check the price first and send artwork later. You can also ask for design help."],["স্টিকার কি ওয়াটারপ্রুফ? বাইরে ব্যবহার করা যাবে?","Are the stickers waterproof? Can I use them outdoors?","ভিনাইল স্টিকার পানি, রোদ ও আঁচড় সহনশীল, তাই বাইরেও ব্যবহার করা যায়।","Vinyl stickers resist water, sun and scratches, so they work outdoors."],["কীভাবে লাগাব?","How do I apply them?","পৃষ্ঠ পরিষ্কার ও শুকনো করে ব্যাকিং খুলে চেপে বসান।","Clean and dry the surface, peel the backing and press down firmly."],["আগে অল্প করে অর্ডার করা যাবে?","Can I order a small batch first?","হ্যাঁ। ১০ পিস থেকে অর্ডার করা যায়।","Yes. You can order from 10 pieces."]];
+function H(){return`<section class="dk0"><div class="w hero"><div><h1 style="font-size:clamp(32px,6vw,52px)">${b("ডিজাইন আপনার, ","Your design, ")}<span class="hl">${b("প্রিন্ট","we print")}</span> ${b("আমাদের।","it.")}</h1><p class="mute" style="max-width:440px">${b("১০০টি কাস্টম স্টিকার মাত্র ৳২,০০০ — ৩″ × ৩″ ডাই-কাট ডিজাইন, যেকোনো শেপে।","100 custom stickers for just ৳2,000: 3″ × 3″ die-cut designs, any shape.")}</p><p><a class="btn" href="#custom">${b("অফারটি নিন","Get this offer")}</a> <a class="btn g" href="#shop">${t("c2")}</a></p><p class="mute" style="font-size:14px">✓ ${b("ফ্রি ডিজিটাল প্রুফ","Free digital proof")} &nbsp; ✓ ${b("প্রতিটি অর্ডারে আর্টওয়ার্ক চেক","Artwork checked on every order")} &nbsp; ✓ ${b("পানি, রোদ ও আঁচড় সহনশীল","Water, sun and scratch resistant")}</p></div><div class="col" aria-hidden="true">${[["🌅","#f9c21a",0,60,110,-8],["🛺","#ff7a59",110,10,100,10],["🍵","#3ec98b",190,100,95,6],["☁️","#5b9dff",60,170,105,-6],["⭐","#f9c21a",160,200,90,14]].map(s=>`<i style="background:${s[1]};left:${s[2]}px;top:${s[3]}px;width:${s[4]}px;height:${s[4]}px;font-size:${s[4]*.45}px;transform:rotate(${s[5]}deg)">${s[0]}</i>`).join("")}</div></div></section>
+<section class="lt"><div class="w"><div class="grid">${[["ফ্রি ডিজিটাল প্রুফ","Free digital proof","প্রিন্টের আগে ডিজাইন দেখে অনুমোদন দিন","Approve the design before it prints"],["বিশেষজ্ঞের আর্টওয়ার্ক চেক","Expert artwork check","প্রতিটি অর্ডার মানুষ নিজে দেখে","A person reviews every order"],["আউটডোরের উপযোগী ভিনাইল","Outdoor-ready vinyl","পানি, রোদ ও আঁচড় প্রতিরোধী","Resists water, sun and scratches"],["দেশেই প্রিন্ট ও পরীক্ষা","Printed and tested locally","নিজেদের প্রিন্ট হাউজে তৈরি","Made in our own print house"]].map(x=>`<div class="card"><b>${b(x[0],x[1])}</b><p class="mute" style="margin:0;font-size:14px">${b(x[2],x[3])}</p></div>`).join("")}</div></div></section>
+${types()}
+<section class="lt"><div class="w"><h2>${t("best")}</h2><p class="mute">${b("তৈরি ডিজাইন বেছে নিন, অথবা নিজের আর্টওয়ার্ক দিয়ে শুরু করুন।","Pick a ready design, or start with your own artwork.")}</p><div class="grid">${BS.map(s=>`<a class="card tc" href="#custom" data-ty="${s[5]}"><div class="sw" style="height:130px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px"><i class="st2" style="background:${s[3]}">${s[0]}</i></div><span class="mute" style="font-size:12px">${b("ডাই-কাট · ম্যাট","Die-cut · Matte")}</span><b>${b(s[1],s[2])}</b><span class="mute">${tk(s[4])} ${b("প্রতিটি, ৫০ পিস থেকে","each, from 50")}</span><b>${b("কাস্টমাইজ করুন →","Customize →")}</b></a>`).join("")}</div><p style="text-align:center;margin-top:20px"><a class="btn" href="#shop">${b("সব স্টিকার দেখুন","See all stickers")}</a></p></div></section>
+<section class="dk0"><div class="w hero"><div><span class="badge">${t("new")}</span><h1>${t("h1")}</h1><p class="mute" style="max-width:480px">${t("sub")}</p><div class="opts">${[1,2,3,4].map(i=>`<div class="opt"><b>${t("o"+i)}</b><span>${t("o"+i+"d")}</span></div>`).join("")}</div><a class="btn" href="#help">${t("quote")}</a></div><div class="art" aria-hidden="true"><div class="ban"><div><i style="top:6px;left:6px"></i><i style="top:6px;right:6px"></i><i style="bottom:6px;left:6px"></i><i style="bottom:6px;right:6px"></i><strong>${t("yb")}</strong>${t("ys")}</div></div><div class="sign"><div>${t("sb")}</div></div></div></div></section>
+<section class="lt" style="padding-top:48px"><div class="w"><h2>${b("মাত্র ৪ ধাপে আপনার কাস্টম স্টিকার","Your custom stickers in 4 steps")}</h2><p class="mute">${b("ডিজাইনের অভিজ্ঞতা লাগবে না। প্রিন্টের আগে একজন আর্টওয়ার্ক বিশেষজ্ঞ প্রতিটি অর্ডার দেখে নেন।","No design experience needed. An artwork specialist checks every order before it prints.")}</p><div class="steps">${[["স্টিকার বেছে নিন","Choose your sticker","শেপ, ফিনিশ, সাইজ ও পরিমাণ ঠিক করুন। অর্ডারের আগেই দাম দেখে নিন।","Set shape, finish, size and quantity. See the price before you order."],["আর্টওয়ার্ক যোগ করুন","Add your artwork","ডিজাইন আপলোড করুন, অথবা পরে পাঠান।","Upload your design, or send it later."],["ফ্রি প্রুফ অনুমোদন করুন","Approve the free proof","ডিজাইন ও কাট-লাইন দেখুন। ঠিক না হওয়া পর্যন্ত বদল চাইতে পারবেন।","Check the design and cut line. Ask for changes until it’s right."],["আমরা প্রিন্ট করে পাঠাই","We print and ship","অনুমোদনের পর ২ কার্যদিবসে প্রিন্ট। ডেলিভারির সময় আলাদা।","Printed 2 business days after approval. Delivery time is extra."]].map(x=>`<div class="card dkc"><b>${b(x[0],x[1])}</b><p class="mute" style="font-size:14px;margin:4px 0 0">${b(x[2],x[3])}</p></div>`).join("")}</div></div></section>
+<section class="lt"><div class="w"><h2>${b("পরিমাণ যত বেশি, দাম তত কম","The more you order, the less each costs")}</h2><p class="mute">${b("অর্ডারের আগেই পুরো দাম দেখুন, কোনো লুকানো খরচ নেই। নমুনা: ৩″ ডাই-কাট ডিজাইন।","See the full price before you order, with no hidden costs. Example: 3″ die-cut design.")}</p><div style="overflow-x:auto"><table><tr><th>${b("পরিমাণ","Quantity")}</th><th>${b("প্রতি স্টিকারের দাম","Price per sticker")}</th><th>${b("মোট","Total")}</th></tr>${[[10,45,450],[50,28,1400],[100,20,2000],[500,12,6000]].map(r=>`<tr><td>${n(r[0])}</td><td>${tk(r[1])}</td><td>${tk(r[2])}</td></tr>`).join("")}</table></div></div></section>
+<section class="lt"><div class="w"><h2>${b("আপনি যা অনুমোদন করবেন, তা-ই পাবেন","You get what you approve")}</h2><p class="mute">${b("প্রিন্টের আগে প্রুফ দেখুন। অনুমোদিত প্রুফের সঙ্গে স্টিকার না মিললে আমাদের জানান, আমরা ঠিক করে দেব।","Check the proof before printing. If your stickers don’t match the approved proof, tell us and we’ll make it right.")}</p>${FQ.map(x=>`<details><summary>${b(x[0],x[1])}</summary><p class="mute" style="margin:8px 0 0">${b(x[2],x[3])}</p></details>`).join("")}</div></section>
+<section class="lt"><div class="w"><div class="cta"><div><h2 style="margin:0">${b("আপনার স্টিকার বানানো শুরু করুন","Start making your stickers")}</h2><p style="margin:4px 0 0">${b("প্রিন্টের আগে ফ্রি প্রুফ। আপনি অনুমোদন না দিলে প্রিন্ট হবে না।","Free proof before printing. Nothing prints until you approve.")}</p></div><a class="btn" href="#custom">${b("অর্ডার শুরু করুন","Start an order")}</a></div></div></section>`}
+function card(p){return`<div class="card"><div class="sw">${p[0]}</div><b>${L==="bn"?p[1]:p[2]}</b><p class="mute" style="margin:0 0 6px">${tk(p[4])}</p><p style="margin:0 0 8px">${p[3].map(g=>`<span class="tag" style="cursor:default">#${g}</span>`).join("")}</p><button class="btn sm" data-add>${t("add")}</button></div>`}
+const DS=[["Cut to your design’s outline","আপনার ডিজাইনের আউটলাইন ধরে কাটা"],["Round logos & designs","গোল লোগো ও ডিজাইনের জন্য"],["Rainbow shine that shifts in the light","আলোয় বদলে যাওয়া রংধনু ঝলক"],["Room for more detail","বেশি ডিটেইলের জায়গা"],["A classic square shape","ক্লাসিক বর্গ আকার"],["A smooth oval shape","মসৃণ ডিম্বাকার"],["Soft, rounded edges","নরম, গোল কোণা"],["Easy-peel border on each one","প্রতিটিতে সহজে খোলার বর্ডার"],["Multiple designs on one sheet","এক শিটে একাধিক ডিজাইন"],["Sized for car bumpers","গাড়ির বাম্পারের মাপে"],["Your design on a magnet","আপনার ডিজাইন ম্যাগনেটে"],["A sparkling vinyl finish","ঝিলিমিলি ভিনাইল ফিনিশ"],["See-through background, print only","স্বচ্ছ ব্যাকগ্রাউন্ড, শুধু প্রিন্ট"]];
+function types(){const grp=[["g1",[0,1,2,8]],["g2",[0,7,1,4,3,6,5]],["g3",[2,12,11]],["g4",[8,9,10]]];
+return`<section class="lt"><div class="w"><h2>${t("ty_t")}</h2><p class="mute">${t("ty_s")}</p>${grp.map(g=>`<h3>${t(g[0])}</h3><div class="grid">${g[1].map(i=>`<a class="card tc" href="#custom" data-ty="${i}"><span class="ic" style="background:${TC[i]}">${TI[i]}</span><b>${L==="bn"?CT[i][1]:CT[i][0]}</b><span class="mute">${DS[i][L==="bn"?1:0]}</span></a>`).join("")}</div>`).join("")}
+<div class="card" style="margin-top:24px"><b>${t("ns")}</b><p class="mute" style="margin:4px 0 10px">${t("nsd")}</p><a class="btn" href="#custom" data-ty="0">${t("nsb")}</a></div></div></section>`}
+function sum(c){return`${t("area")}: <b>${n(+c.a.toFixed(2))}</b> ${t("sqin")} · ${n(f.w)}″ × ${n(f.h)}″<br>`+(c.r?`${t("tot")}: <span class="price">${tk(c.p)}</span>`:`<span class="err">${t("noTier")}</span>`)}
+function oc(o){const ap=o.s==="ok",rv=o.s==="rv";return`<div class="card" style="margin-bottom:12px"><b>${L==="bn"?CT[o.ty][1]:CT[o.ty][0]}</b> · ${n(o.w)}″×${n(o.h)}″ · ${tk(o.p)} <span class="st ${ap?"ok":rv?"rv":""}">${ap?t("appr"):rv?t("review")+" ("+t("ver")+" "+n(o.v)+")":t("await")}</span>
+${o.m.map(m=>`<div class="msg ${m[0]==="a"?"a":""}"><b>${m[0]==="a"?t("adm"):t("you")}:</b> ${m[1]}</div>`).join("")}
+${o.s==="aw"?`<p><button class="btn g sm" data-demo="${o.id}">${t("demo")}</button></p>`:""}
+${rv?`<div class="pv" style="min-height:120px;margin:10px 0">${o.url?`<img alt="" src="${o.url}" style="max-height:140px">`:""}</div><textarea id="fb${o.id}" rows="2" placeholder="${t("fb")}"></textarea><p style="margin-top:8px"><button class="btn g sm" data-fb="${o.id}">${t("send")}</button> <button class="btn sm" data-ap="${o.id}">${t("approve")}</button></p>`:""}</div>`}
+function render(){R=(location.hash.slice(1)||"home");if(!V[R])R="home";document.documentElement.lang=L;
+$("#nav").innerHTML=["home","shop","custom","acct","help"].map(k=>`<a href="#${k}" class="${k===R?"on":""}">${t(k)}${k==="acct"&&cart?` (${n(cart)})`:""}</a>`).join("");
+$("#lang").textContent=L==="bn"?"EN":"বাংলা";$("#ann").textContent=b("বিনামূল্যে অনলাইন প্রুফ · ৳২,০০০-এর বেশি অর্ডারে ডেলিভারি ফ্রি","Free online proof · Free delivery on orders over ৳2,000");$("#hs").placeholder=b("স্টিকার খুঁজুন…","Search stickers…");
+$("#foot").innerHTML=`<div class="ft"><div><a class="logo" href="#home" style="display:inline-block">রঙের <b>খাতা</b></a><p class="mute">${b("অর্ডার অনুযায়ী কাস্টম স্টিকার প্রিন্ট।","Custom sticker printing, made to order.")}</p><p>rongerkhata.com</p></div><div><b>${b("কেনাকাটা","Shop")}</b><a href="#custom">${b("ডাই-কাট","Die-cut")}</a><a href="#custom">${b("কিস-কাট","Kiss-cut")}</a><a href="#custom">${b("শিট","Sheets")}</a></div><div><b>${b("সহায়তা","Support")}</b><a href="#help">${b("শিপিং","Shipping")}</a><a href="#help">${b("ফাইল নির্দেশিকা","File guide")}</a><a href="#help">${b("যোগাযোগ","Contact")}</a></div><div><b>${b("প্রতিষ্ঠান","Company")}</b><a href="#help">${b("আমাদের সম্পর্কে","About us")}</a><a href="#help">${b("ব্র্যান্ড অর্ডার","Brand orders")}</a><a href="#help">${b("ব্যানার ও সাইনবোর্ড","Banners & signboards")}</a></div></div><p style="margin-top:24px">${b("© ২০২৬ রঙের খাতা। সর্বস্বত্ব সংরক্ষিত।","© 2026 Ronger Khata. All rights reserved.")}</p>`;
+$("#app").innerHTML=R==="home"?V.home():`<div class="w">${V[R]()}</div>`;bind()}
+function bind(){const g=s=>$(s);
+document.querySelectorAll("[data-ty]").forEach(b=>b.onclick=()=>{f.type=+b.dataset.ty});
+document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{cart++;toast(t("added"));render()});
+if(g("#q"))g("#q").oninput=e=>{q=e.target.value;const p=e.target.selectionStart;render();const i=g("#q");i.focus();i.setSelectionRange(p,p)};
+document.querySelectorAll("[data-tag]").forEach(b=>b.onclick=()=>{tag=b.dataset.tag;render()});
+if(g("#ty")){const up=()=>{const c=calc();g("#sum").innerHTML=sum(c);g("#w").value=f.w;g("#h").value=f.h;g("#sl").value=f.w;const im=g("#img");if(im)im.style.width=Math.min(100,f.w*8+20)+"%"};
+g("#ty").onchange=e=>{f.type=+e.target.value;up()};
+g("#qt").oninput=e=>{f.qty=Math.max(1,+e.target.value||1);up()};
+g("#lk").onchange=e=>{f.lock=e.target.checked};
+const clamp=v=>Math.min(12,Math.max(1,v||1));
+g("#w").oninput=e=>{f.w=clamp(+e.target.value);if(f.lock)f.h=+(f.w/f.ar).toFixed(2);up()};
+g("#h").oninput=e=>{f.h=clamp(+e.target.value);if(f.lock)f.w=+(f.h*f.ar).toFixed(2);up()};
+g("#sl").oninput=e=>{f.w=+e.target.value;if(f.lock)f.h=+(f.w/f.ar).toFixed(2);else f.h=f.h;up()};
+g("#fl").onchange=e=>{const x=e.target.files[0];if(!x)return;const ok=/\.(png|jpe?g|svg|pdf)$/i.test(x.name)&&x.size<=50*1048576;if(!ok){toast(t("badFile"));e.target.value="";return}
+f.file=x;f.url=/image/.test(x.type)?URL.createObjectURL(x):"";if(f.url){const i=new Image();i.onload=()=>{f.ar=i.width/i.height;f.h=+(f.w/f.ar).toFixed(2);render()};i.src=f.url}else render()};
+g("#sub").onclick=()=>{const c=calc();if(!f.file)return toast(t("needFile"));if(!c.r)return toast(t("noTier"));
+orders.push({id:orders.length+1,ty:f.type,w:f.w,h:f.h,p:c.p,s:"aw",v:0,m:[],url:f.url});toast(t("done"));location.hash="acct"}}
+document.querySelectorAll("[data-demo]").forEach(b=>b.onclick=()=>{const o=orders[b.dataset.demo-1];o.s="rv";o.v++;render()});
+document.querySelectorAll("[data-fb]").forEach(b=>b.onclick=()=>{const o=orders[b.dataset.fb-1],v=g("#fb"+o.id).value.trim();if(!v)return;o.m.push(["u",v.replace(/</g,"&lt;")]);o.s="aw";render()});
+document.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>{orders[b.dataset.ap-1].s="ok";render()});
+if(g("#co")){const bl=orders.some(o=>o.s!=="ok");g("#co").disabled=bl;g("#cmsg").textContent=bl?t("blocked"):t("ok_co");g("#co").onclick=()=>toast(t("ok_co"))}}
+$("#lang").onclick=()=>{L=L==="bn"?"en":"bn";try{localStorage.setItem("lang",L)}catch(e){}render()};
+$("#hs").onkeydown=e=>{if(e.key==="Enter"){q=e.target.value;location.hash==="#shop"?render():location.hash="shop"}};
+addEventListener("hashchange",()=>{render();scrollTo(0,0)});render();
+</script>
+</body>
+</html>

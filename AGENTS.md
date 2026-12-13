@@ -4,6 +4,10 @@
 
 Medusa DTC Starter — a Turborepo workspace monorepo containing a Medusa backend (`@medusajs/medusa` 2.x, Node 22.22+, PostgreSQL 15+) and an optional Next.js storefront.
 
+## Project: Ronger Khata
+
+Bilingual (Bangla/English) print-on-demand sticker store with a proof-approval workflow. Requirements: `docs/requirements.md`. Visual reference: `docs/design-prototype.html`. Feature rules live in `apps/backend/AGENTS.md` and `apps/storefront/AGENTS.md`; read them before touching custom stickers, proofs, pricing or languages.
+
 ## Before You Start
 
 1. **Detect the package manager** (see [Package Manager](#package-manager)). Never assume pnpm.

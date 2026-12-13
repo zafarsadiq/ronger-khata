@@ -15,3 +15,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Custom stickers, proofs and languages
+
+Project-specific rules. The managed Next.js blocks above are written by `next dev`; leave them alone.
+
+- Custom order UI: `src/modules/custom-stickers/components/configurator.tsx` (route `/custom`). Proof review: `src/modules/account/components/proof-review` (route `/account/proofs`). Server calls live in `src/lib/data/custom-stickers.ts` and `src/lib/data/proofs.ts`.
+- The displayed price always comes from `POST /store/custom-stickers/quote`. Never compute or send a price from the browser.
+- Checkout gating is shown in `modules/cart/templates` and the checkout page redirect, but the real gate is the backend hook.
+- Languages: Bangla and English. All new UI text goes in `src/lib/i18n/en.ts` and `bn.ts` with identical keys (`Dictionary` type enforces it). Server components call `getDictionary()` and pass `dict` to client components. Use `formatNumber` and `convertToLocale` with `intlLocale(locale)` so Bangla shows Bangla digits.
+- Locale order: saved `_medusa_locale` cookie, then country header (`x-vercel-ip-country` or `cf-ipcountry` equal to `BD` gives `bn`), then `en` (`src/lib/util/default-locale.ts`, used by `getLocale`). A saved cookie is never overridden by location.
+- Bangla layout: keep `overflow-wrap:anywhere`, no fixed-height text boxes, line height at least 1.5. The font is Hind Siliguri through `next/font` (`--font-hind`).
+- Brand tokens live in `src/styles/globals.css` (`--rk-navy`, `--rk-yellow`, `--rk-paper`). Visual reference is `docs/design-prototype.html`. Do not copy VinylStatus branding.
+- Optional env (server side, defaults match the backend): `STICKER_MIN_SIZE_IN`, `STICKER_MAX_SIZE_IN`, `STICKER_UPLOAD_MAX_MB`, `STICKER_UPLOAD_MIME_TYPES`.
+- Starter pages (account, checkout, cart, footer) still have English-only strings. Translating them and rebranding the home page and footer are open tasks.
