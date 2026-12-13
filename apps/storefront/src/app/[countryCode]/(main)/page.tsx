@@ -31,7 +31,7 @@ export async function generateMetadata(props: {
   ])
 
   return {
-    title: `${dict["brand.name"]} · ${dict["hero.l1"]}`,
+    title: `${dict["brand.name"]} · ${dict["hero.l1"]} ${dict["hero.l2"]} ${dict["hero.l3"]}`,
     description: dict["steps.sub"],
     alternates: {
       canonical: `${origin}/${countryCode}`,
