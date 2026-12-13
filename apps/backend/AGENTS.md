@@ -6,23 +6,23 @@ Project-specific rules for the print-on-demand sticker store. The repo-level `AG
 
 | Area | Location |
 | --- | --- |
-| Data models + service | `src/modules/sticker/` (`pricing_tier`, `proof_request`, `proof`, `proof_message`, `sticker_audit_log`) |
-| Pricing math (pure, unit-tested) | `src/lib/pricing.ts`, tests in `src/lib/__tests__/` |
+| Data models + service | `src/modules/sticker/` (`pricing_rule`, `proof_request`, `proof`, `proof_message`, `sticker_audit_log`) |
+| Pricing math (pure, unit-tested) | `src/lib/pricing.ts` (+ `pricing-rules.ts` loader), tests in `src/lib/__tests__/` |
 | Env-driven limits | `src/lib/sticker-config.ts` |
-| Workflows and steps | `src/workflows/` (`add-custom-sticker-to-cart`, `upload-proof`, `submit-proof-feedback`, `approve-proof`, `reply-to-proof`, `quote-sticker`, `create-upload-url`, `replace-pricing-tiers`) |
+| Workflows and steps | `src/workflows/` (`add-custom-sticker-to-cart`, `upload-proof`, `submit-proof-feedback`, `approve-proof`, `reply-to-proof`, `quote-sticker`, `get-sticker-pricing`, `create-upload-url`, `upsert-pricing-rule`, `delete-pricing-rule`) |
 | Checkout gate | `src/workflows/hooks/complete-cart-validate.ts` |
 | Custom item lock | `src/workflows/hooks/update-line-item-validate.ts` |
 | Store API | `src/api/store/custom-stickers/*`, `src/api/store/proofs/*` |
-| Admin API | `src/api/admin/proofs/*`, `src/api/admin/sticker-pricing-tiers` |
+| Admin API | `src/api/admin/proofs/*`, `src/api/admin/sticker-pricing` |
 | Notifications | `src/subscribers/sticker-proof-notifications.ts` |
 | Order link after payment | `src/subscribers/sticker-order-placed.ts` |
-| Placeholder tiers | `src/scripts/seed-sticker-tiers.ts` |
+| Example global pricing | `src/scripts/seed-sticker-pricing.ts` |
 
 ## Business rules (do not break)
 
-1. A custom product is a normal Medusa product with `metadata.custom_type` (for example `die-cut`). That string selects the pricing tiers.
-2. Price = the tier whose `[min_area, max_area)` contains `width x height` (bounding box, square inches), times quantity, rounded by `STICKER_PRICE_ROUND_TO`. No matching tier returns the code `NO_TIER`; never guess a price. The price is computed on the server and passed to `addToCartWorkflow` as `unit_price`. The client never sends a price.
-3. Submitting a custom item runs `addCustomStickerToCartWorkflow`: it creates a `proof_request` (state "awaiting proof" is derived: no proof yet) and adds the line item with `metadata.custom = true` and `metadata.proof_request_id`.
+1. A custom product is a normal Medusa product with `metadata.custom_sticker = true`. Its Medusa product categories select the pricing override. Storefront URLs like `/custom?type=die-cut` match the product handle.
+2. Price = `area (bounding box, sq in) x rate per sq in x quantity`, less the quantity discount, rounded by `STICKER_PRICE_ROUND_TO`. Discount tiers are by quantity and a higher tier means a higher discount (example: 1-100 0%, 101-300 10%, 301-500 20%, 501+ 30%). Tiers must start at 1, be contiguous and end open-ended (`validateDiscountTiers`). There is ONE global rule (`category_id = null`) plus optional per-category overrides; an override replaces the rate and/or the tiers (null means inherit the global value). With no rate anywhere the code is `NO_RATE`; never guess a price. The price is computed on the server and passed to `addToCartWorkflow` as `unit_price`. The client never sends a price.
+3. Adding a custom item to the cart (the customer's "Add to cart" button) runs `addCustomStickerToCartWorkflow`: it creates a `proof_request` (state "awaiting proof" is derived: no proof yet) and adds the line item with `metadata.custom = true` and `metadata.proof_request_id`.
 4. Checkout is blocked server-side by the `completeCartWorkflow` `validate` hook until the LATEST proof of every custom line item is `approved`. Uploading a new version marks older ones `superseded`, so an old approval can never unlock checkout. Do not weaken this hook; UI checks are only hints.
 5. Custom line items cannot be edited in the cart (hook on `updateLineItemInCartWorkflow`). Deleting is allowed.
 6. Customers reach only their own data: every `/store/proofs/*` action loads the proof through `load-owned-latest-proof`, and a foreign proof looks like "not found".
@@ -37,7 +37,7 @@ Project-specific rules for the print-on-demand sticker store. The repo-level `AG
 cd apps/backend
 npm exec medusa db:generate sticker      # REQUIRED once after pulling: creates the migration
 npm exec medusa db:migrate
-npm exec medusa exec ./src/scripts/seed-sticker-tiers.ts   # placeholder tiers, replace with owner values
+npm exec medusa exec ./src/scripts/seed-sticker-pricing.ts   # example global rate and discounts, replace with owner values
 npm run test:unit
 ```
 
@@ -46,13 +46,13 @@ Never rewrite an existing migration in `src/modules/sticker/migrations/` once it
 ## Setup checklist
 
 - Set the `S3_*` variables (see `.env.template`). The local file provider cannot issue presigned upload URLs, so custom uploads need S3 or MinIO. Add a bucket CORS rule allowing `PUT` from the storefront origin.
-- In Admin: create one product per custom type, set `metadata.custom_type`, give it a variant and a BDT price (the real price replaces it at add-to-cart time). Add the `bn` and `en` locales under Store settings.
+- In Admin: create one product per custom type (use handles such as `die-cut`), put it in a category, set `metadata.custom_sticker` to `true`, and give it a variant with any BDT price (the real price replaces it at add-to-cart time). Set the global rule with `PUT /admin/sticker-pricing`; override a category with the same call plus `category_id`; remove an override with `DELETE /admin/sticker-pricing/:id`. Add the `bn` and `en` locales under Store settings.
 - Notification providers for email and SMS are not wired. The subscriber logs a warning when no provider exists for a channel.
 
 ## Open decisions (defaults chosen, confirm with the owner)
 
-Requirements section 5 describes tiers while sections 8 and 14 mention a per-square-inch rate; tiers were implemented. Defaults: sizes 1 to 12 in, bounding-box area for die-cut, no minimum price, no quantity discounts, whole cart blocked in mixed carts, no edit or cancel while awaiting proof, reviews not built yet.
+Pricing follows the owner's later decision: rate per square inch with quantity-based discount tiers (not area-range tiers). Discount tiers are by quantity of stickers (a switch to total area would be a one-line change in `discountFor`). Defaults: sizes 1 to 12 in, bounding-box area for die-cut, no minimum price, no quantity discounts, whole cart blocked in mixed carts, no edit or cancel while awaiting proof, reviews not built yet.
 
 ## Not built yet
 
-Admin dashboard widgets and pages for the proof queue and tier editor (the APIs are ready), email and SMS templates and providers, public reviews and testimonials, production status tracking after payment, translated product content, integration tests for the HTTP routes.
+Admin dashboard widgets and pages for the proof queue and the pricing editor (the APIs are ready), email and SMS templates and providers, public reviews and testimonials, production status tracking after payment, translated product content, integration tests for the HTTP routes.

@@ -1,38 +1,71 @@
-export type PricingTierInput = {
-  min_area: number
-  max_area: number
-  price: number
+export type DiscountTier = {
+  min_qty: number
+  // null = no upper limit (the last tier, "above N")
+  max_qty: number | null
+  discount_pct: number
 }
 
-export type QuoteOptions = {
-  minSize: number
-  maxSize: number
-  roundTo: number
+export type PricingInput = { rate_per_sq_in: number; tiers: DiscountTier[] }
+
+export type PricingRuleLike = {
+  category_id: string | null
+  rate_per_sq_in: number | null
+  tiers: DiscountTier[] | null
 }
 
-export type QuoteErrorCode = "BAD_SIZE" | "BAD_QUANTITY" | "NO_TIER"
+export type QuoteOptions = { minSize: number; maxSize: number; roundTo: number }
+export type QuoteErrorCode = "BAD_SIZE" | "BAD_QUANTITY" | "NO_RATE"
 
 export type QuoteResult =
   | {
       ok: true
       area: number
+      rate_per_sq_in: number
+      discount_pct: number
+      subtotal: number
       unit_price: number
       total: number
     }
-  | { ok: false; code: QuoteErrorCode; area?: number }
+  | { ok: false; code: QuoteErrorCode }
 
-/** Area in square inches (bounding box). Rounded to avoid float noise. */
+/** Area in square inches (bounding box), rounded to avoid float noise. */
 export function computeArea(widthIn: number, heightIn: number): number {
   return Math.round(widthIn * heightIn * 10000) / 10000
 }
 
 /**
- * Tiered, area-based price. Tier = the one whose [min_area, max_area) contains
- * the area. Line total = tier price x quantity, rounded to `roundTo`.
- * Never guesses a price: no matching tier returns NO_TIER.
+ * Category rules override the global rule field by field: a category's rate and
+ * tiers are used when set, otherwise the global ones. Returns null when no rate
+ * exists anywhere (pricing is not set up).
+ */
+export function resolvePricing(
+  globalRule: PricingRuleLike | null,
+  categoryRules: PricingRuleLike[]
+): PricingInput | null {
+  const rate =
+    categoryRules.find((r) => r.rate_per_sq_in != null)?.rate_per_sq_in ??
+    globalRule?.rate_per_sq_in ??
+    null
+  const tiers =
+    categoryRules.find((r) => r.tiers != null)?.tiers ?? globalRule?.tiers ?? []
+
+  return rate == null ? null : { rate_per_sq_in: rate, tiers }
+}
+
+export function discountFor(tiers: DiscountTier[], quantity: number): number {
+  const tier = tiers.find(
+    (t) => quantity >= t.min_qty && (t.max_qty === null || quantity <= t.max_qty)
+  )
+
+  return tier?.discount_pct ?? 0
+}
+
+/**
+ * total = area x rate x quantity, less the discount of the quantity tier.
+ * Higher quantity tiers carry higher discounts. Rounded to `roundTo`.
  */
 export function quoteSticker(
-  tiers: PricingTierInput[],
+  pricing: PricingInput | null,
   widthIn: number,
   heightIn: number,
   quantity: number,
@@ -50,34 +83,69 @@ export function quoteSticker(
     return { ok: false, code: "BAD_QUANTITY" }
   }
 
-  const area = computeArea(widthIn, heightIn)
-  const tier = tiers.find((t) => area >= t.min_area && area < t.max_area)
-
-  if (!tier) {
-    return { ok: false, code: "NO_TIER", area }
+  if (!pricing || !(pricing.rate_per_sq_in > 0)) {
+    return { ok: false, code: "NO_RATE" }
   }
 
-  const raw = tier.price * quantity
-  const total = options.roundTo > 0 ? Math.round(raw / options.roundTo) * options.roundTo : raw
+  const area = computeArea(widthIn, heightIn)
+  const discount = discountFor(pricing.tiers, quantity)
+  const subtotal = area * pricing.rate_per_sq_in * quantity
+  const raw = subtotal * (1 - discount / 100)
+  const total =
+    options.roundTo > 0 ? Math.round(raw / options.roundTo) * options.roundTo : raw
 
-  return { ok: true, area, unit_price: total / quantity, total }
+  return {
+    ok: true,
+    area,
+    rate_per_sq_in: pricing.rate_per_sq_in,
+    discount_pct: discount,
+    subtotal: Math.round(subtotal * 100) / 100,
+    unit_price: total / quantity,
+    total,
+  }
 }
 
-/** Returns an error code when tiers are invalid or overlap, otherwise null. */
-export function validateTiers(
-  tiers: PricingTierInput[]
-): "INVALID_RANGE" | "OVERLAP" | null {
-  const sorted = [...tiers].sort((a, b) => a.min_area - b.min_area)
+/**
+ * Tiers must start at 1, be contiguous (next min = previous max + 1), have
+ * discounts between 0 and 100, and end with an open-ended tier.
+ */
+export function validateDiscountTiers(
+  tiers: DiscountTier[]
+): "INVALID_RANGE" | "OVERLAP" | "GAP" | null {
+  if (!tiers.length) {
+    return "INVALID_RANGE"
+  }
 
-  for (let i = 0; i < sorted.length; i++) {
-    const t = sorted[i]
+  const s = [...tiers].sort((a, b) => a.min_qty - b.min_qty)
 
-    if (!(t.min_area >= 0 && t.max_area > t.min_area && t.price >= 0)) {
+  for (let i = 0; i < s.length; i++) {
+    const t = s[i]
+    const last = i === s.length - 1
+
+    if (
+      !Number.isInteger(t.min_qty) ||
+      t.min_qty < 1 ||
+      !(t.discount_pct >= 0 && t.discount_pct <= 100) ||
+      (t.max_qty === null) !== last ||
+      (t.max_qty !== null && t.max_qty < t.min_qty)
+    ) {
       return "INVALID_RANGE"
     }
 
-    if (i > 0 && t.min_area < sorted[i - 1].max_area) {
-      return "OVERLAP"
+    if (i === 0 && t.min_qty !== 1) {
+      return "GAP"
+    }
+
+    if (i > 0) {
+      const prevMax = s[i - 1].max_qty as number
+
+      if (t.min_qty <= prevMax) {
+        return "OVERLAP"
+      }
+
+      if (t.min_qty !== prevMax + 1) {
+        return "GAP"
+      }
     }
   }
 

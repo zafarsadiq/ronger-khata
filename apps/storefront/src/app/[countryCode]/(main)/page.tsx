@@ -1,6 +1,5 @@
 import { Metadata } from "next"
 
-import FeaturedProducts from "@modules/home/components/featured-products"
 import Hero from "@modules/home/components/hero"
 import {
   BannerBand,
@@ -14,7 +13,7 @@ import {
   TypeGrid,
 } from "@modules/home/components/sections"
 import { getDictionary } from "@lib/i18n"
-import { listCollections } from "@lib/data/collections"
+import ReadyMade from "@modules/home/components/ready-made"
 import { getRegion, listRegions } from "@lib/data/regions"
 import { toJsonLd } from "@lib/util/product-structured-data"
 import { getSiteOrigin, listCountryCodes, STORE_NAME } from "@lib/util/site"
@@ -59,11 +58,7 @@ export default async function Home(props: {
   const region = await getRegion(countryCode)
   const { dict } = await getDictionary()
 
-  const { collections } = await listCollections({
-    fields: "id, handle, title",
-  })
-
-  if (!collections || !region) {
+  if (!region) {
     return null
   }
 
@@ -105,11 +100,7 @@ export default async function Home(props: {
       <Hero dict={dict} />
       <TrustStrip dict={dict} />
       <TypeGrid dict={dict} />
-      <div className="py-4">
-        <ul className="flex flex-col gap-x-6">
-          <FeaturedProducts collections={collections} region={region} />
-        </ul>
-      </div>
+      <ReadyMade dict={dict} countryCode={countryCode} region={region} />
       <BannerBand dict={dict} />
       <Materials dict={dict} />
       <Steps dict={dict} />

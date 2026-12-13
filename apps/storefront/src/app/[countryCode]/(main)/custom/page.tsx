@@ -31,14 +31,14 @@ export default async function CustomStickersPage(props: {
     }),
   ])
 
-  // Custom sticker products are ordinary products whose metadata sets
-  // `custom_type` (it selects the pricing tiers). The first variant is used.
+  // Custom sticker products are ordinary products with `metadata.custom_sticker`
+  // set. Their category picks the pricing override. The first variant is used.
   const products = listing.response.products.flatMap((p) => {
-    const customType = p.metadata?.custom_type
+    const flag = p.metadata?.custom_sticker
     const variantId = p.variants?.[0]?.id
 
-    return typeof customType === "string" && variantId
-      ? [{ type: customType, title: p.title, variantId }]
+    return (flag === true || flag === "true") && variantId && p.handle
+      ? [{ handle: p.handle, title: p.title, variantId }]
       : []
   })
 

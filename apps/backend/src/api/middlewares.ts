@@ -15,7 +15,7 @@ import {
   PostProofUploadUrl,
   PostProofVersion,
 } from "./admin/proofs/validators"
-import { PutPricingTiers } from "./admin/sticker-pricing-tiers/validators"
+import { PutPricingRule } from "./admin/sticker-pricing/validators"
 
 const customerAuth = authenticate("customer", ["session", "bearer"])
 
@@ -89,8 +89,8 @@ export default defineMiddlewares({
     },
     {
       method: ["PUT"],
-      matcher: "/admin/sticker-pricing-tiers",
-      middlewares: [validateAndTransformBody(PutPricingTiers)],
+      matcher: "/admin/sticker-pricing",
+      middlewares: [validateAndTransformBody(PutPricingRule)],
     },
   ],
 })

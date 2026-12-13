@@ -41,7 +41,7 @@ export const addCustomStickerToCartWorkflow = createWorkflow(
     const variant = resolveCustomVariantStep({ variant_id: input.variant_id })
 
     const quoteInput = transform({ input, variant }, (d) => ({
-      product_type: d.variant.product_type,
+      category_ids: d.variant.category_ids,
       width_in: d.input.width_in,
       height_in: d.input.height_in,
       quantity: d.input.quantity,
@@ -51,7 +51,7 @@ export const addCustomStickerToCartWorkflow = createWorkflow(
     const requestInput = transform({ input, variant, quote }, (d) => ({
       cart_id: d.input.cart_id,
       customer_id: d.input.customer_id,
-      product_type: d.variant.product_type,
+      product_type: d.variant.product_title,
       width_in: d.input.width_in,
       height_in: d.input.height_in,
       quantity: d.input.quantity,
@@ -67,12 +67,14 @@ export const addCustomStickerToCartWorkflow = createWorkflow(
         {
           variant_id: d.input.variant_id,
           quantity: d.input.quantity,
-          // Custom per-sticker price from the tier table.
+          // Per-sticker price from rate x area, less the quantity discount.
           unit_price: d.quote.unit_price,
           metadata: {
             custom: true,
             proof_request_id: d.request.id,
-            product_type: d.variant.product_type,
+            product_title: d.variant.product_title,
+            rate_per_sq_in: d.quote.rate_per_sq_in,
+            discount_pct: d.quote.discount_pct,
             width_in: d.input.width_in,
             height_in: d.input.height_in,
             area_sq_in: d.quote.area,

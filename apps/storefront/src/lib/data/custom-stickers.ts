@@ -6,24 +6,57 @@ import { getAuthHeaders, getCacheTag } from "./cookies"
 import { getOrSetCart } from "./cart"
 
 export type Quote =
-  | { ok: true; code?: undefined; area: number; unit_price: number; total: number }
+  | {
+      ok: true
+      code?: undefined
+      area: number
+      rate_per_sq_in: number
+      discount_pct: number
+      subtotal: number
+      unit_price: number
+      total: number
+    }
   | { ok: false; code: string }
+
+export type DiscountTier = {
+  min_qty: number
+  max_qty: number | null
+  discount_pct: number
+}
+
+export type StickerPricing = {
+  rate_per_sq_in: number
+  tiers: DiscountTier[]
+}
 
 const codeOf = (e: unknown) => (e as Error)?.message ?? "GENERIC"
 
 export async function quoteSticker(input: {
-  product_type: string
+  variant_id: string
   width_in: number
   height_in: number
   quantity: number
 }): Promise<Quote> {
   return sdk.client
-    .fetch<{ quote: { area: number; unit_price: number; total: number } }>(
+    .fetch<{ quote: Omit<Extract<Quote, { ok: true }>, "ok" | "code"> }>(
       "/store/custom-stickers/quote",
       { method: "POST", body: input }
     )
     .then(({ quote }) => ({ ok: true as const, ...quote }))
     .catch((e) => ({ ok: false as const, code: codeOf(e) }))
+}
+
+/** Effective rate per square inch and bulk-discount tiers for one product. */
+export async function getPricing(
+  variantId: string
+): Promise<StickerPricing | null> {
+  return sdk.client
+    .fetch<{ pricing: StickerPricing | null }>(
+      "/store/custom-stickers/pricing",
+      { method: "GET", query: { variant_id: variantId } }
+    )
+    .then(({ pricing }) => pricing)
+    .catch(() => null)
 }
 
 export async function getArtworkUploadUrl(input: {

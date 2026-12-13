@@ -4,8 +4,10 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import {
   getArtworkUploadUrl,
+  getPricing,
   Quote,
   quoteSticker,
+  StickerPricing,
   submitCustomSticker,
 } from "@lib/data/custom-stickers"
 import {
@@ -20,7 +22,7 @@ import { convertToLocale } from "@lib/util/money"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 export type CustomProductOption = {
-  type: string
+  handle: string
   title: string
   variantId: string
 }
@@ -51,7 +53,7 @@ export default function Configurator({
 }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
-  const [type, setType] = useState(initialType ?? products[0]?.type ?? "")
+  const [handle, setHandle] = useState(initialType ?? products[0]?.handle ?? "")
   const [width, setWidth] = useState(3)
   const [height, setHeight] = useState(3)
   const [quantity, setQuantity] = useState(50)
@@ -63,19 +65,28 @@ export default function Configurator({
   const [error, setError] = useState("")
   const requestId = useRef(0)
 
-  const product = products.find((p) => p.type === type)
+  const product = products.find((p) => p.handle === handle)
+  const [pricing, setPricing] = useState<StickerPricing | null>(null)
+  const money = (amount: number, digits: number) =>
+    convertToLocale({
+      amount,
+      currency_code: currencyCode,
+      locale: intlLocale(locale),
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    })
   const area = useMemo(() => Math.round(width * height * 100) / 100, [width, height])
 
   // The server is the only source of the price; refetch on every price input.
   useEffect(() => {
-    if (!type) {
+    if (!product) {
       return
     }
 
     const id = ++requestId.current
     const t = setTimeout(async () => {
       const q = await quoteSticker({
-        product_type: type,
+        variant_id: product.variantId,
         width_in: width,
         height_in: height,
         quantity,
@@ -87,7 +98,13 @@ export default function Configurator({
     }, 250)
 
     return () => clearTimeout(t)
-  }, [type, width, height, quantity])
+  }, [product, width, height, quantity])
+
+  useEffect(() => {
+    if (product) {
+      getPricing(product.variantId).then(setPricing)
+    }
+  }, [product])
 
   useEffect(
     () => () => {
@@ -188,7 +205,7 @@ export default function Configurator({
         return setError(errorText(dict, res.code))
       }
 
-      router.push(`/${countryCode}/account/proofs`)
+      router.push(`/${countryCode}/cart`)
     })
   }
 
@@ -230,11 +247,11 @@ export default function Configurator({
         <select
           id="rk-type"
           className={input}
-          value={type}
-          onChange={(e) => setType(e.target.value)}
+          value={handle}
+          onChange={(e) => setHandle(e.target.value)}
         >
           {products.map((p) => (
-            <option key={p.type} value={p.type}>
+            <option key={p.handle} value={p.handle}>
               {p.title}
             </option>
           ))}
@@ -331,29 +348,55 @@ export default function Configurator({
           {dict["custom.sqin"]} · {formatNumber(locale, width)}″ ×{" "}
           {formatNumber(locale, height)}″
         </p>
-        <p className="mt-1 min-h-[2.5rem]" aria-live="polite">
+        <div className="mt-1 min-h-[4.5rem]" aria-live="polite">
           {quote?.ok ? (
             <>
-              {dict["custom.total"]}:{" "}
-              <span className="text-2xl-semi">
-                {convertToLocale({
-                  amount: quote.total,
-                  currency_code: currencyCode,
-                  locale: intlLocale(locale),
-                  maximumFractionDigits: 0,
-                })}
-              </span>
+              <p className="text-small-regular text-ui-fg-subtle">
+                {dict["custom.rate"]}: {money(quote.rate_per_sq_in, 2)} {dict["custom.perSqIn"]}
+                {" · "}
+                {dict["custom.subtotal"]}: {money(quote.subtotal, 0)}
+                {quote.discount_pct > 0 &&
+                  ` · ${dict["custom.discount"]}: ${formatNumber(locale, quote.discount_pct)}%`}
+              </p>
+              <p>
+                {dict["custom.total"]}:{" "}
+                <span className="text-2xl-semi">{money(quote.total, 0)}</span>
+              </p>
             </>
           ) : quote ? (
             <span className="text-rose-600">{errorText(dict, quote.code)}</span>
           ) : null}
-        </p>
+        </div>
+
+        {pricing && pricing.tiers.length > 0 && (
+          <div className="mt-3 rounded-md bg-[var(--rk-paper)] p-3 text-small-regular">
+            <b>{dict["custom.tiers"]}</b>
+            <ul className="mt-1 grid grid-cols-2 gap-x-4">
+              {pricing.tiers.map((t) => (
+                <li key={t.min_qty} className="flex justify-between">
+                  <span>
+                    {format(
+                      dict[t.max_qty === null ? "custom.tierOpen" : "custom.tierRange"],
+                      {
+                        from: formatNumber(locale, t.min_qty),
+                        to: formatNumber(locale, t.max_qty ?? 0),
+                      }
+                    )}
+                  </span>
+                  <b>{formatNumber(locale, t.discount_pct)}%</b>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {error && (
           <p role="alert" className="text-rose-600 mt-2">
             {error}
           </p>
         )}
+
+        <p className="mt-4 text-small-regular text-ui-fg-subtle">{dict["custom.proofNote"]}</p>
 
         {loggedIn ? (
           <button
