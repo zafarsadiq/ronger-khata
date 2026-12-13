@@ -18,60 +18,77 @@ export default async function Nav() {
     getLocale(),
   ])
 
-  return (
-    <div className="sticky top-0 inset-x-0 z-50 group">
-      <header className="relative h-16 mx-auto border-b duration-200 bg-white border-ui-border-base">
-        <nav className="content-container txt-xsmall-plus text-ui-fg-subtle flex items-center justify-between w-full h-full text-small-regular">
-          <div className="flex-1 basis-0 h-full flex items-center">
-            <div className="h-full">
-              <SideMenu regions={regions} locales={locales} currentLocale={currentLocale} />
-            </div>
-          </div>
+  const links = [
+    { href: "/custom", label: dict["nav.custom"] },
+    { href: "/store", label: dict["nav.shop"] },
+    { href: "/#banners", label: dict["nav.banners"] },
+    { href: "/#faq", label: dict["nav.faq"] },
+  ]
 
-          <div className="flex items-center h-full">
+  return (
+    <>
+      <div className="bg-[var(--rk-yellow)] px-3 py-2 text-center text-xs font-semibold text-[var(--rk-navy)]">
+        {dict["announce"]}
+      </div>
+      <div className="sticky top-0 inset-x-0 z-50 group">
+        <header className="relative h-16 mx-auto border-b duration-200 bg-white border-ui-border-base">
+          <nav className="content-container flex items-center justify-between w-full h-full gap-6 text-small-regular text-[var(--rk-navy)]">
             <LocalizedClientLink
               href="/"
-              className="txt-compact-xlarge-plus hover:text-ui-fg-base uppercase"
+              className="flex items-center gap-1 text-xl font-extrabold"
               data-testid="nav-store-link"
             >
-              {dict["brand.name"]}
+              <span className="rounded-md bg-[var(--rk-navy)] px-2 py-0.5 text-[var(--rk-yellow)]">
+                {dict["brand.name"]}
+              </span>
             </LocalizedClientLink>
-          </div>
 
-          <div className="flex items-center gap-x-6 h-full flex-1 basis-0 justify-end">
-            <Search />
-            <div className="hidden small:flex items-center gap-x-6 h-full">
+            <div className="hidden small:flex items-center gap-1 mr-auto">
+              {links.map((l) => (
+                <LocalizedClientLink
+                  key={l.href}
+                  href={l.href}
+                  className="rounded-lg px-3 py-2 font-medium hover:bg-[var(--rk-paper)]"
+                >
+                  {l.label}
+                </LocalizedClientLink>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-x-5 h-full ml-auto small:ml-0">
+              <Search />
               <LocalizedClientLink
-                className="hover:text-ui-fg-base"
-                href="/custom"
-                data-testid="nav-custom-link"
-              >
-                {dict["nav.custom"]}
-              </LocalizedClientLink>
-              <LocalizedClientLink
-                className="hover:text-ui-fg-base"
+                className="hidden small:block hover:text-ui-fg-base"
                 href="/account"
                 data-testid="nav-account-link"
               >
-                Account
+                {dict["nav.account"]}
               </LocalizedClientLink>
+              <Suspense
+                fallback={
+                  <LocalizedClientLink
+                    className="hover:text-ui-fg-base flex gap-2"
+                    href="/cart"
+                    data-testid="nav-cart-link"
+                  >
+                    Cart (0)
+                  </LocalizedClientLink>
+                }
+              >
+                <CartButton />
+              </Suspense>
+              {/* Menu keeps the language and country switchers reachable everywhere. */}
+              <div className="h-full">
+                <SideMenu
+                  regions={regions}
+                  locales={locales}
+                  currentLocale={currentLocale}
+                />
+              </div>
             </div>
-            <Suspense
-              fallback={
-                <LocalizedClientLink
-                  className="hover:text-ui-fg-base flex gap-2"
-                  href="/cart"
-                  data-testid="nav-cart-link"
-                >
-                  Cart (0)
-                </LocalizedClientLink>
-              }
-            >
-              <CartButton />
-            </Suspense>
-          </div>
-        </nav>
-      </header>
-    </div>
+          </nav>
+        </header>
+      </div>
+    </>
   )
 }
