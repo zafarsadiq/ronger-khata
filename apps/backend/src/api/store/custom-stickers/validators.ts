@@ -9,6 +9,14 @@ export const PostQuote = z.object({
 })
 export type PostQuoteType = z.infer<typeof PostQuote>
 
+export const PostQuantityPrices = z.object({
+  variant_id: z.string().min(1),
+  width_in: z.number().positive(),
+  height_in: z.number().positive(),
+  options: z.record(z.string(), z.string()).default({}),
+})
+export type PostQuantityPricesType = z.infer<typeof PostQuantityPrices>
+
 export const PostUploadUrl = z.object({
   filename: z.string().min(1).max(200),
   mime_type: z.string().min(1),

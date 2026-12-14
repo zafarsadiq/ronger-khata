@@ -155,3 +155,42 @@ export function validateDiscountTiers(
 
   return null
 }
+
+export type QuantityPrice = {
+  quantity: number
+  total: number
+  unit_price: number
+  discount_pct: number
+}
+
+/**
+ * Prices a list of preset quantities for the same size and options, for the
+ * quantity picker (total and per-sticker price per row).
+ */
+export function quoteQuantities(
+  pricing: PricingInput | null,
+  widthIn: number,
+  heightIn: number,
+  quantities: number[],
+  options: QuoteOptions,
+  surchargePct = 0
+): { ok: true; rows: QuantityPrice[] } | { ok: false; code: QuoteErrorCode } {
+  const rows: QuantityPrice[] = []
+
+  for (const quantity of quantities) {
+    const q = quoteSticker(pricing, widthIn, heightIn, quantity, options, surchargePct)
+
+    if (!q.ok) {
+      return { ok: false, code: q.code }
+    }
+
+    rows.push({
+      quantity,
+      total: q.total,
+      unit_price: q.unit_price,
+      discount_pct: q.discount_pct,
+    })
+  }
+
+  return { ok: true, rows }
+}

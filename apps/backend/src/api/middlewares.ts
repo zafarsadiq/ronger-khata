@@ -6,6 +6,7 @@ import {
 } from "@medusajs/framework/http"
 import {
   PostCartItem,
+  PostQuantityPrices,
   PostQuote,
   PostUploadUrl,
 } from "./store/custom-stickers/validators"
@@ -41,6 +42,11 @@ export default defineMiddlewares({
       method: ["POST"],
       matcher: "/store/custom-stickers/quote",
       middlewares: [validateAndTransformBody(PostQuote)],
+    },
+    {
+      method: ["POST"],
+      matcher: "/store/custom-stickers/quantity-prices",
+      middlewares: [validateAndTransformBody(PostQuantityPrices)],
     },
     {
       method: ["POST"],

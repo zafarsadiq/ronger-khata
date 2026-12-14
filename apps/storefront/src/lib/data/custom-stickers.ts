@@ -19,6 +19,13 @@ export type Quote =
     }
   | { ok: false; code: string }
 
+export type QuantityPrice = {
+  quantity: number
+  total: number
+  unit_price: number
+  discount_pct: number
+}
+
 export type DiscountTier = {
   min_qty: number
   max_qty: number | null
@@ -62,6 +69,22 @@ export async function quoteSticker(input: {
       { method: "POST", body: input }
     )
     .then(({ quote }) => ({ ok: true as const, ...quote }))
+    .catch((e) => ({ ok: false as const, code: codeOf(e) }))
+}
+
+/** Total and per-sticker price for every preset quantity. */
+export async function getQuantityPrices(input: {
+  variant_id: string
+  width_in: number
+  height_in: number
+  options: Record<string, string>
+}): Promise<{ ok: true; rows: QuantityPrice[] } | { ok: false; code: string }> {
+  return sdk.client
+    .fetch<{ rows: QuantityPrice[] }>("/store/custom-stickers/quantity-prices", {
+      method: "POST",
+      body: input,
+    })
+    .then(({ rows }) => ({ ok: true as const, rows }))
     .catch((e) => ({ ok: false as const, code: codeOf(e) }))
 }
 

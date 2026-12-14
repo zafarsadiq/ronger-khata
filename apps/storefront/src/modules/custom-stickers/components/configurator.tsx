@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation"
 import {
   getArtworkUploadUrl,
   getPricing,
+  getQuantityPrices,
   OptionKind,
   Quote,
+  QuantityPrice,
   quoteSticker,
   StickerCatalog,
   submitCustomSticker,
@@ -59,7 +61,9 @@ export default function Configurator({
   const [handle, setHandle] = useState(initialType ?? products[0]?.handle ?? "")
   const [width, setWidth] = useState(3)
   const [height, setHeight] = useState(3)
-  const [quantity, setQuantity] = useState(50)
+  const [quantity, setQuantity] = useState(100)
+  const [rows, setRows] = useState<QuantityPrice[]>([])
+  const [customQty, setCustomQty] = useState(false)
   const [lock, setLock] = useState(true)
   const [aspect, setAspect] = useState(1)
   const [file, setFile] = useState<File | null>(null)
@@ -134,6 +138,32 @@ export default function Configurator({
       }
     })
   }, [product])
+
+  // Price of every preset quantity for the current size and options.
+  useEffect(() => {
+    if (!product || !catalog) {
+      return
+    }
+
+    let live = true
+    const t = setTimeout(async () => {
+      const res = await getQuantityPrices({
+        variant_id: product.variantId,
+        width_in: width,
+        height_in: height,
+        options: selected,
+      })
+
+      if (live) {
+        setRows(res.ok ? res.rows : [])
+      }
+    }, 250)
+
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+  }, [product, catalog, selected, width, height])
 
   useEffect(
     () => () => {
@@ -401,20 +431,84 @@ export default function Configurator({
           {dict["custom.lock"]}
         </label>
 
-        <label htmlFor="rk-qty" className={label}>
-          {dict["custom.quantity"]}
-        </label>
-        <input
-          id="rk-qty"
-          type="number"
-          inputMode="numeric"
-          className={input}
-          min={1}
-          value={quantity}
-          onChange={(e) => setQuantity(Math.max(1, Math.floor(+e.target.value || 1)))}
-        />
+        <div role="radiogroup" aria-labelledby="rk-qty-label">
+          <span id="rk-qty-label" className={label}>
+            {dict["custom.quantity"]}
+          </span>
+          <ul className="overflow-hidden rounded-md border border-ui-border-base bg-white">
+            {rows.map((r) => {
+              const on = !customQty && quantity === r.quantity
 
-        <p className="mt-5">
+              return (
+                <li key={r.quantity}>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => {
+                      setCustomQty(false)
+                      setQuantity(r.quantity)
+                    }}
+                    className={
+                      "flex w-full items-center gap-3 border-b border-ui-border-base px-3 py-2 text-left last:border-b-0 " +
+                      (on ? "bg-[#fff3c8] font-semibold" : "hover:bg-[var(--rk-paper)]")
+                    }
+                  >
+                    <span className="w-16">{formatNumber(locale, r.quantity)}</span>
+                    {r.discount_pct > 0 && (
+                      <span className="rounded-full bg-[var(--rk-yellow)] px-2 text-small-semi text-[var(--rk-navy)]">
+                        −{formatNumber(locale, r.discount_pct)}%
+                      </span>
+                    )}
+                    <span className="ml-auto">{money(r.total, 0)}</span>
+                    <span className="w-24 text-right text-small-regular text-emerald-700">
+                      {money(r.unit_price, 2)} {dict["custom.each"]}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+            <li>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={customQty}
+                onClick={() => setCustomQty(true)}
+                className={
+                  "w-full px-3 py-2 text-left " +
+                  (customQty ? "bg-[#fff3c8] font-semibold" : "hover:bg-[var(--rk-paper)]")
+                }
+              >
+                {dict["custom.customQty"]}
+              </button>
+              {customQty && (
+                <div className="px-3 pb-3">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    aria-label={dict["custom.customQty"]}
+                    className={input}
+                    min={1}
+                    value={quantity}
+                    onChange={(e) =>
+                      setQuantity(Math.max(1, Math.floor(+e.target.value || 1)))
+                    }
+                  />
+                </div>
+              )}
+            </li>
+          </ul>
+        </div>
+
+        <div className="mt-5 flex items-center justify-between rounded-md border border-ui-border-base bg-white px-3 py-3">
+          <span className="text-small-regular text-ui-fg-subtle">
+            {formatNumber(locale, width)}″ × {formatNumber(locale, height)}″ ·{" "}
+            {formatNumber(locale, quantity)} {dict["custom.pcs"]}
+          </span>
+          <span className="text-large-semi">{quote?.ok ? money(quote.total, 0) : "—"}</span>
+        </div>
+
+        <p className="mt-3">
           {dict["custom.area"]}: <b>{formatNumber(locale, area)}</b>{" "}
           {dict["custom.sqin"]} · {formatNumber(locale, width)}″ ×{" "}
           {formatNumber(locale, height)}″
