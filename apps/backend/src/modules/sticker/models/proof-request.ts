@@ -17,6 +17,8 @@ const ProofRequest = model.define("proof_request", {
   // Original artwork, preserved untouched in private storage.
   artwork_key: model.text(),
   artwork_filename: model.text().nullable(),
+  // Chosen shape, cut, finish and backing: { kind: { code, label_en, label_bn, surcharge_pct } }
+  options: model.json().nullable(),
 })
 
 export default ProofRequest

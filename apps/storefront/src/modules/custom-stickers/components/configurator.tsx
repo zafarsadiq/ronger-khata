@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation"
 import {
   getArtworkUploadUrl,
   getPricing,
+  OptionKind,
   Quote,
   quoteSticker,
-  StickerPricing,
+  StickerCatalog,
   submitCustomSticker,
 } from "@lib/data/custom-stickers"
 import {
@@ -34,6 +35,7 @@ type Props = {
   currencyCode: string
   products: CustomProductOption[]
   initialType?: string
+  initialOptions?: Partial<Record<OptionKind, string>>
   loggedIn: boolean
   limits: { min: number; max: number; maxMb: number; mimeTypes: string[] }
 }
@@ -48,6 +50,7 @@ export default function Configurator({
   currencyCode,
   products,
   initialType,
+  initialOptions,
   loggedIn,
   limits,
 }: Props) {
@@ -66,7 +69,11 @@ export default function Configurator({
   const requestId = useRef(0)
 
   const product = products.find((p) => p.handle === handle)
-  const [pricing, setPricing] = useState<StickerPricing | null>(null)
+  const [catalog, setCatalog] = useState<StickerCatalog | null>(null)
+  const [selected, setSelected] = useState<Record<string, string>>(
+    (initialOptions as Record<string, string>) ?? {}
+  )
+  const pricing = catalog?.pricing ?? null
   const money = (amount: number, digits: number) =>
     convertToLocale({
       amount,
@@ -79,7 +86,7 @@ export default function Configurator({
 
   // The server is the only source of the price; refetch on every price input.
   useEffect(() => {
-    if (!product) {
+    if (!product || !catalog) {
       return
     }
 
@@ -90,6 +97,7 @@ export default function Configurator({
         width_in: width,
         height_in: height,
         quantity,
+        options: selected,
       })
 
       if (id === requestId.current) {
@@ -98,12 +106,33 @@ export default function Configurator({
     }, 250)
 
     return () => clearTimeout(t)
-  }, [product, width, height, quantity])
+  }, [product, catalog, selected, width, height, quantity])
 
   useEffect(() => {
-    if (product) {
-      getPricing(product.variantId).then(setPricing)
+    if (!product) {
+      return
     }
+
+    getPricing(product.variantId).then((c) => {
+      setCatalog(c)
+
+      if (c) {
+        // Keep a valid choice per kind: the previous one, else the default.
+        setSelected((prev) =>
+          Object.fromEntries(
+            (Object.keys(c.options) as OptionKind[]).flatMap((kind) => {
+              const list = c.options[kind]
+              const pick =
+                list.find((o) => o.code === prev[kind]) ??
+                list.find((o) => o.is_default) ??
+                list[0]
+
+              return pick ? [[kind, pick.code]] : []
+            })
+          )
+        )
+      }
+    })
   }, [product])
 
   useEffect(
@@ -199,6 +228,7 @@ export default function Configurator({
         quantity,
         artwork_key: up.key,
         artwork_filename: file.name,
+        options: selected,
       })
 
       if (!res.ok) {
@@ -256,6 +286,47 @@ export default function Configurator({
             </option>
           ))}
         </select>
+
+        {catalog &&
+          (["shape", "cut", "finish", "backing"] as OptionKind[]).map((kind) => {
+            const list = catalog.options[kind]
+
+            if (!list.length) {
+              return null
+            }
+
+            return (
+              <div key={kind} role="radiogroup" aria-labelledby={`rk-opt-${kind}`}>
+                <span id={`rk-opt-${kind}`} className={label}>
+                  {dict[`custom.opt.${kind}` as keyof Dictionary]}
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {list.map((o) => {
+                    const on = selected[kind] === o.code
+
+                    return (
+                      <button
+                        key={o.code}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => setSelected({ ...selected, [kind]: o.code })}
+                        className={
+                          "rounded-full border px-4 py-1.5 text-base-regular " +
+                          (on
+                            ? "border-[var(--rk-navy)] bg-[var(--rk-navy)] text-white"
+                            : "border-ui-border-base bg-white")
+                        }
+                      >
+                        {locale === "bn" ? o.label_bn : o.label_en}
+                        {o.surcharge_pct > 0 && ` +${formatNumber(locale, o.surcharge_pct)}%`}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
 
         <label htmlFor="rk-file" className={label}>
           {dict["custom.upload"]}
@@ -355,6 +426,8 @@ export default function Configurator({
                 {dict["custom.rate"]}: {money(quote.rate_per_sq_in, 2)} {dict["custom.perSqIn"]}
                 {" · "}
                 {dict["custom.subtotal"]}: {money(quote.subtotal, 0)}
+                {quote.surcharge_pct > 0 &&
+                  ` · ${dict["custom.surcharge"]}: +${formatNumber(locale, quote.surcharge_pct)}%`}
                 {quote.discount_pct > 0 &&
                   ` · ${dict["custom.discount"]}: ${formatNumber(locale, quote.discount_pct)}%`}
               </p>

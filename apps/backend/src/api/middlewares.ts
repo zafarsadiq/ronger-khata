@@ -16,6 +16,7 @@ import {
   PostProofVersion,
 } from "./admin/proofs/validators"
 import { PutPricingRule } from "./admin/sticker-pricing/validators"
+import { PutStickerOptions } from "./admin/sticker-options/validators"
 
 const customerAuth = authenticate("customer", ["session", "bearer"])
 
@@ -86,6 +87,11 @@ export default defineMiddlewares({
       method: ["POST"],
       matcher: "/admin/proofs/:id/reply",
       middlewares: [validateAndTransformBody(PostProofReply)],
+    },
+    {
+      method: ["PUT"],
+      matcher: "/admin/sticker-options",
+      middlewares: [validateAndTransformBody(PutStickerOptions)],
     },
     {
       method: ["PUT"],

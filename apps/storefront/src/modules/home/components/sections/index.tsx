@@ -46,18 +46,20 @@ export function TrustStrip({ dict }: Props) {
 
 type Tile = {
   type: string
+  href: string
   bg: string
   stickers: { name: StickerName; cls: string; rot: number; finish?: "holo" | "sparkle" }[]
 }
 
 // Each tile shows its format with colourful sticker art on a pastel background.
 const TILES: Tile[] = [
-  { type: "die-cut", bg: "#fdeadb", stickers: [{ name: "smile", cls: "w-[62%]", rot: -6 }] },
-  { type: "circle", bg: "#e8e3fb", stickers: [{ name: "alpha", cls: "w-[58%]", rot: 6 }] },
-  { type: "holographic", bg: "#dff0fb", stickers: [{ name: "planet", cls: "w-[66%]", rot: -8, finish: "holo" }] },
-  { type: "rectangle", bg: "#dcf6ec", stickers: [{ name: "sunset", cls: "w-[60%]", rot: 4 }] },
+  { type: "die-cut", href: "/custom?cut=die-cut", bg: "#fdeadb", stickers: [{ name: "smile", cls: "w-[62%]", rot: -6 }] },
+  { type: "circle", href: "/custom?shape=circle", bg: "#e8e3fb", stickers: [{ name: "alpha", cls: "w-[58%]", rot: 6 }] },
+  { type: "holographic", href: "/custom?type=holographic", bg: "#dff0fb", stickers: [{ name: "planet", cls: "w-[66%]", rot: -8, finish: "holo" }] },
+  { type: "rectangle", href: "/custom?shape=rectangle", bg: "#dcf6ec", stickers: [{ name: "sunset", cls: "w-[60%]", rot: 4 }] },
   {
     type: "kiss-cut",
+    href: "/custom?cut=kiss-cut",
     bg: "#fde3ee",
     stickers: [
       { name: "rickshaw", cls: "absolute left-[8%] top-[14%] w-[46%]", rot: -8 },
@@ -66,6 +68,7 @@ const TILES: Tile[] = [
   },
   {
     type: "sticker-sheet",
+    href: "/custom?type=sticker-sheets",
     bg: "#fff3c8",
     stickers: [
       { name: "cat", cls: "absolute left-[10%] top-[10%] w-[36%]", rot: -6 },
@@ -74,8 +77,8 @@ const TILES: Tile[] = [
       { name: "mushroom", cls: "absolute right-[10%] bottom-[10%] w-[36%]", rot: -8 },
     ],
   },
-  { type: "magnet", bg: "#e6ecf4", stickers: [{ name: "hilsa", cls: "w-[62%]", rot: -4 }] },
-  { type: "clear", bg: "#e9f6ff", stickers: [{ name: "tea", cls: "w-[58%]", rot: 5, finish: "sparkle" }] },
+  { type: "magnet", href: "/custom?type=magnets", bg: "#e6ecf4", stickers: [{ name: "hilsa", cls: "w-[62%]", rot: -4 }] },
+  { type: "clear", href: "/custom?type=clear", bg: "#e9f6ff", stickers: [{ name: "tea", cls: "w-[58%]", rot: 5, finish: "sparkle" }] },
 ]
 
 export function TypeGrid({ dict }: Props) {
@@ -86,7 +89,7 @@ export function TypeGrid({ dict }: Props) {
         {TILES.map((tile) => (
           <LocalizedClientLink
             key={tile.type}
-            href={`/custom?type=${tile.type}`}
+            href={tile.href}
             className="group overflow-hidden rounded-large border border-[#e8e0cf] bg-white"
           >
             <div

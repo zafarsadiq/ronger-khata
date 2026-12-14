@@ -3,10 +3,11 @@ import {
   transform,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
+import { loadOptionsStep } from "./steps/load-options"
 import { loadPricingStep } from "./steps/load-pricing"
 import { resolveCustomVariantStep } from "./steps/resolve-custom-variant"
 
-// Effective rate and discount tiers for one custom product, for the storefront.
+// Effective rate, discount tiers and option choices of one custom product.
 export const getStickerPricingWorkflow = createWorkflow(
   "get-sticker-pricing",
   (input: { variant_id: string }) => {
@@ -15,6 +16,15 @@ export const getStickerPricingWorkflow = createWorkflow(
       transform({ variant }, (d) => ({ category_ids: d.variant.category_ids }))
     )
 
-    return new WorkflowResponse(pricing)
+    const options = loadOptionsStep(
+      transform({ variant }, (d) => ({ category_ids: d.variant.category_ids }))
+    )
+
+    return new WorkflowResponse(
+      transform({ pricing, options }, (d) => ({
+        pricing: d.pricing,
+        options: d.options,
+      }))
+    )
   }
 )

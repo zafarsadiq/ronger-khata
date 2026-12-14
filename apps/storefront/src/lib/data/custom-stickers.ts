@@ -12,6 +12,7 @@ export type Quote =
       area: number
       rate_per_sq_in: number
       discount_pct: number
+      surcharge_pct: number
       subtotal: number
       unit_price: number
       total: number
@@ -29,6 +30,23 @@ export type StickerPricing = {
   tiers: DiscountTier[]
 }
 
+export type OptionKind = "shape" | "cut" | "finish" | "backing"
+
+export type StickerOption = {
+  code: string
+  label_en: string
+  label_bn: string
+  surcharge_pct: number
+  is_default: boolean
+}
+
+export type StickerOptions = Record<OptionKind, StickerOption[]>
+
+export type StickerCatalog = {
+  pricing: StickerPricing | null
+  options: StickerOptions
+}
+
 const codeOf = (e: unknown) => (e as Error)?.message ?? "GENERIC"
 
 export async function quoteSticker(input: {
@@ -36,6 +54,7 @@ export async function quoteSticker(input: {
   width_in: number
   height_in: number
   quantity: number
+  options: Record<string, string>
 }): Promise<Quote> {
   return sdk.client
     .fetch<{ quote: Omit<Extract<Quote, { ok: true }>, "ok" | "code"> }>(
@@ -46,16 +65,15 @@ export async function quoteSticker(input: {
     .catch((e) => ({ ok: false as const, code: codeOf(e) }))
 }
 
-/** Effective rate per square inch and bulk-discount tiers for one product. */
+/** Rate, bulk-discount tiers and option choices for one product. */
 export async function getPricing(
   variantId: string
-): Promise<StickerPricing | null> {
+): Promise<StickerCatalog | null> {
   return sdk.client
-    .fetch<{ pricing: StickerPricing | null }>(
-      "/store/custom-stickers/pricing",
-      { method: "GET", query: { variant_id: variantId } }
-    )
-    .then(({ pricing }) => pricing)
+    .fetch<StickerCatalog>("/store/custom-stickers/pricing", {
+      method: "GET",
+      query: { variant_id: variantId },
+    })
     .catch(() => null)
 }
 
@@ -89,6 +107,7 @@ export async function submitCustomSticker(input: {
   quantity: number
   artwork_key: string
   artwork_filename: string
+  options: Record<string, string>
 }): Promise<{ ok: true } | { ok: false; code: string }> {
   const headers = await getAuthHeaders()
 

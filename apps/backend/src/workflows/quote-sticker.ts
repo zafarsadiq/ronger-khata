@@ -13,6 +13,7 @@ export const quoteStickerWorkflow = createWorkflow(
     width_in: number
     height_in: number
     quantity: number
+    options: Record<string, string>
   }) => {
     const variant = resolveCustomVariantStep({ variant_id: input.variant_id })
     const quote = quoteStickerStep(
@@ -21,6 +22,7 @@ export const quoteStickerWorkflow = createWorkflow(
         width_in: d.input.width_in,
         height_in: d.input.height_in,
         quantity: d.input.quantity,
+        options: d.input.options,
       }))
     )
 

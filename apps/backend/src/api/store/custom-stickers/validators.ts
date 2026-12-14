@@ -5,6 +5,7 @@ export const PostQuote = z.object({
   width_in: z.number().positive(),
   height_in: z.number().positive(),
   quantity: z.number().int().min(1),
+  options: z.record(z.string(), z.string()).default({}),
 })
 export type PostQuoteType = z.infer<typeof PostQuote>
 
@@ -23,5 +24,6 @@ export const PostCartItem = z.object({
   quantity: z.number().int().min(1),
   artwork_key: z.string().min(1),
   artwork_filename: z.string().max(200).optional(),
+  options: z.record(z.string(), z.string()).default({}),
 })
 export type PostCartItemType = z.infer<typeof PostCartItem>

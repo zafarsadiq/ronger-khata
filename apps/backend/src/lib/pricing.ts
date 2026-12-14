@@ -22,6 +22,7 @@ export type QuoteResult =
       area: number
       rate_per_sq_in: number
       discount_pct: number
+      surcharge_pct: number
       subtotal: number
       unit_price: number
       total: number
@@ -61,15 +62,17 @@ export function discountFor(tiers: DiscountTier[], quantity: number): number {
 }
 
 /**
- * total = area x rate x quantity, less the discount of the quantity tier.
- * Higher quantity tiers carry higher discounts. Rounded to `roundTo`.
+ * total = area x rate x quantity, plus option surcharges (such as split backing),
+ * less the discount of the quantity tier. Higher quantity tiers carry higher
+ * discounts. Rounded to `roundTo`.
  */
 export function quoteSticker(
   pricing: PricingInput | null,
   widthIn: number,
   heightIn: number,
   quantity: number,
-  options: QuoteOptions
+  options: QuoteOptions,
+  surchargePct = 0
 ): QuoteResult {
   const sizeOk = [widthIn, heightIn].every(
     (v) => Number.isFinite(v) && v >= options.minSize && v <= options.maxSize
@@ -90,7 +93,7 @@ export function quoteSticker(
   const area = computeArea(widthIn, heightIn)
   const discount = discountFor(pricing.tiers, quantity)
   const subtotal = area * pricing.rate_per_sq_in * quantity
-  const raw = subtotal * (1 - discount / 100)
+  const raw = subtotal * (1 + surchargePct / 100) * (1 - discount / 100)
   const total =
     options.roundTo > 0 ? Math.round(raw / options.roundTo) * options.roundTo : raw
 
@@ -99,6 +102,7 @@ export function quoteSticker(
     area,
     rate_per_sq_in: pricing.rate_per_sq_in,
     discount_pct: discount,
+    surcharge_pct: surchargePct,
     subtotal: Math.round(subtotal * 100) / 100,
     unit_price: total / quantity,
     total,

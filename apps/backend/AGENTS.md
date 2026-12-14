@@ -6,22 +6,22 @@ Project-specific rules for the print-on-demand sticker store. The repo-level `AG
 
 | Area | Location |
 | --- | --- |
-| Data models + service | `src/modules/sticker/` (`pricing_rule`, `proof_request`, `proof`, `proof_message`, `sticker_audit_log`) |
+| Data models + service | `src/modules/sticker/` (`pricing_rule`, `sticker_option`, `proof_request`, `proof`, `proof_message`, `sticker_audit_log`) |
 | Pricing math (pure, unit-tested) | `src/lib/pricing.ts` (+ `pricing-rules.ts` loader), tests in `src/lib/__tests__/` |
 | Env-driven limits | `src/lib/sticker-config.ts` |
-| Workflows and steps | `src/workflows/` (`add-custom-sticker-to-cart`, `upload-proof`, `submit-proof-feedback`, `approve-proof`, `reply-to-proof`, `quote-sticker`, `get-sticker-pricing`, `create-upload-url`, `upsert-pricing-rule`, `delete-pricing-rule`) |
+| Workflows and steps | `src/workflows/` (`add-custom-sticker-to-cart`, `upload-proof`, `submit-proof-feedback`, `approve-proof`, `reply-to-proof`, `quote-sticker`, `get-sticker-pricing`, `create-upload-url`, `upsert-pricing-rule`, `delete-pricing-rule`, `replace-sticker-options`) |
 | Checkout gate | `src/workflows/hooks/complete-cart-validate.ts` |
 | Custom item lock | `src/workflows/hooks/update-line-item-validate.ts` |
 | Store API | `src/api/store/custom-stickers/*`, `src/api/store/proofs/*` |
-| Admin API | `src/api/admin/proofs/*`, `src/api/admin/sticker-pricing` |
+| Admin API | `src/api/admin/proofs/*`, `src/api/admin/sticker-pricing`, `src/api/admin/sticker-options` |
 | Notifications | `src/subscribers/sticker-proof-notifications.ts` |
 | Order link after payment | `src/subscribers/sticker-order-placed.ts` |
 | Example global pricing | `src/scripts/seed-sticker-pricing.ts` |
 
 ## Business rules (do not break)
 
-1. A custom product is a normal Medusa product with `metadata.custom_sticker = true`. Its Medusa product categories select the pricing override. Storefront URLs like `/custom?type=die-cut` match the product handle.
-2. Price = `area (bounding box, sq in) x rate per sq in x quantity`, less the quantity discount, rounded by `STICKER_PRICE_ROUND_TO`. Discount tiers are by quantity and a higher tier means a higher discount (example: 1-100 0%, 101-300 10%, 301-500 20%, 501+ 30%). Tiers must start at 1, be contiguous and end open-ended (`validateDiscountTiers`). There is ONE global rule (`category_id = null`) plus optional per-category overrides; an override replaces the rate and/or the tiers (null means inherit the global value). With no rate anywhere the code is `NO_RATE`; never guess a price. The price is computed on the server and passed to `addToCartWorkflow` as `unit_price`. The client never sends a price.
+1. Catalog model: sticker TYPES are Medusa product categories (seeded: `printed-vinyl`, `holographic`, `glitter`, `clear`, `sticker-sheets`, `bumper`, `magnets`), each with ONE custom product (`metadata.custom_sticker = true`, handle = category handle, one variant). Shape, cut style, finish and backing are OPTIONS (`sticker_option` rows), not products. Do not create one product per shape or cut. Each category can override the pricing rule and the choices of any option kind. Storefront URLs: `/custom?type=<handle>` picks the type, `?shape=`, `?cut=`, `?finish=`, `?backing=` preselect options.
+2. Price = `area (bounding box, sq in) x rate per sq in x quantity`, less the quantity discount, rounded by `STICKER_PRICE_ROUND_TO`. Discount tiers are by quantity and a higher tier means a higher discount (example: 1-100 0%, 101-300 10%, 301-500 20%, 501+ 30%). Tiers must start at 1, be contiguous and end open-ended (`validateDiscountTiers`). There is ONE global rule (`category_id = null`) plus optional per-category overrides; an override replaces the rate and/or the tiers (null means inherit the global value). With no rate anywhere the code is `NO_RATE`; never guess a price. Option surcharges (for example split backing +10%) are added before the quantity discount: `area x rate x qty x (1 + surcharge%) x (1 - discount%)`. Options are validated against what the product offers (`BAD_OPTION`); omitted kinds get their default. The price is computed on the server and passed to `addToCartWorkflow` as `unit_price`. The client never sends a price. The chosen options are stored on the proof request and in the line item metadata.
 3. Adding a custom item to the cart (the customer's "Add to cart" button) runs `addCustomStickerToCartWorkflow`: it creates a `proof_request` (state "awaiting proof" is derived: no proof yet) and adds the line item with `metadata.custom = true` and `metadata.proof_request_id`.
 4. Checkout is blocked server-side by the `completeCartWorkflow` `validate` hook until the LATEST proof of every custom line item is `approved`. Uploading a new version marks older ones `superseded`, so an old approval can never unlock checkout. Do not weaken this hook; UI checks are only hints.
 5. Custom line items cannot be edited in the cart (hook on `updateLineItemInCartWorkflow`). Deleting is allowed.
@@ -46,7 +46,7 @@ Never rewrite an existing migration in `src/modules/sticker/migrations/` once it
 ## Setup checklist
 
 - Set the `S3_*` variables (see `.env.template`). The local file provider cannot issue presigned upload URLs, so custom uploads need S3 or MinIO. Add a bucket CORS rule allowing `PUT` from the storefront origin.
-- In Admin: create one product per custom type (use handles such as `die-cut`), put it in a category, set `metadata.custom_sticker` to `true`, and give it a variant with any BDT price (the real price replaces it at add-to-cart time). Set the global rule with `PUT /admin/sticker-pricing`; override a category with the same call plus `category_id`; remove an override with `DELETE /admin/sticker-pricing/:id`. Add the `bn` and `en` locales under Store settings.
+- Run the seed script first: it creates the seven categories, the global options and the category option overrides (holographic and glitter are gloss only, clear has no split-back). In Admin: create one product per category (handle equal to the category handle, for example `holographic`), put it in that category, set `metadata.custom_sticker` to `true`, and give it a variant with any BDT price (the real price replaces it at add-to-cart time). Choices per kind: `PUT /admin/sticker-options` (global, or with `category_id`; an empty list removes an override). Set the global rule with `PUT /admin/sticker-pricing`; override a category with the same call plus `category_id`; remove an override with `DELETE /admin/sticker-pricing/:id`. Add the `bn` and `en` locales under Store settings.
 - Notification providers for email and SMS are not wired. The subscriber logs a warning when no provider exists for a channel.
 
 ## Open decisions (defaults chosen, confirm with the owner)

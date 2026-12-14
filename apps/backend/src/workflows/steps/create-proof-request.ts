@@ -12,6 +12,7 @@ type Input = {
   quoted_total: number
   artwork_key: string
   artwork_filename?: string
+  options: Record<string, unknown>
 }
 
 export const createProofRequestStep = createStep(

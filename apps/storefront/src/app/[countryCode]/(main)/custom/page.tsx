@@ -12,10 +12,19 @@ export const metadata: Metadata = {
 
 export default async function CustomStickersPage(props: {
   params: Promise<{ countryCode: string }>
-  searchParams: Promise<{ type?: string }>
+  searchParams: Promise<{
+    type?: string
+    shape?: string
+    cut?: string
+    finish?: string
+    backing?: string
+  }>
 }) {
   const { countryCode } = await props.params
-  const { type } = await props.searchParams
+  const { type, shape, cut, finish, backing } = await props.searchParams
+  const initialOptions = Object.fromEntries(
+    Object.entries({ shape, cut, finish, backing }).filter(([, v]) => !!v)
+  )
   const region = await getRegion(countryCode)
 
   if (!region) {
@@ -41,6 +50,10 @@ export default async function CustomStickersPage(props: {
       ? [{ handle: p.handle, title: p.title, variantId }]
       : []
   })
+  // The base printed-vinyl product is the default selection.
+  products.sort(
+    (a, b) => Number(b.handle === "printed-vinyl") - Number(a.handle === "printed-vinyl")
+  )
 
   return (
     <div className="content-container py-12">
@@ -51,6 +64,7 @@ export default async function CustomStickersPage(props: {
         currencyCode={region.currency_code}
         products={products}
         initialType={type}
+        initialOptions={initialOptions}
         loggedIn={!!customer}
         limits={{
           min: Number(process.env.STICKER_MIN_SIZE_IN ?? 1),

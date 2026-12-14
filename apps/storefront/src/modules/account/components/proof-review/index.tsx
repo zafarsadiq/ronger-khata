@@ -83,6 +83,13 @@ export default function ProofReview({
                 {dict[statusKey(r.status)]}
               </span>
             </header>
+            {r.options && (
+              <p className="mt-1 text-small-regular text-ui-fg-subtle">
+                {Object.values(r.options)
+                  .map((o) => (locale === "bn" ? o.label_bn : o.label_en))
+                  .join(" · ")}
+              </p>
+            )}
             <p className="mt-1">
               {convertToLocale({
                 amount: r.quoted_total,

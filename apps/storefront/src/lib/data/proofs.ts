@@ -28,6 +28,10 @@ export type ProofRequest = {
   height_in: number
   quantity: number
   quoted_total: number
+  options: Record<
+    string,
+    { code: string; label_en: string; label_bn: string; surcharge_pct: number }
+  > | null
   status: "awaiting_proof" | ProofVersion["status"]
   artwork_url: string
   proofs: ProofVersion[]

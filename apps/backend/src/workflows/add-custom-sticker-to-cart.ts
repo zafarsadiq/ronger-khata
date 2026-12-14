@@ -21,6 +21,7 @@ export type AddCustomStickerToCartInput = {
   quantity: number
   artwork_key: string
   artwork_filename?: string
+  options: Record<string, string>
 }
 
 // Submitting a custom sticker: price it on the server, create the proof request
@@ -45,6 +46,7 @@ export const addCustomStickerToCartWorkflow = createWorkflow(
       width_in: d.input.width_in,
       height_in: d.input.height_in,
       quantity: d.input.quantity,
+      options: d.input.options,
     }))
     const quote = quoteStickerStep(quoteInput)
 
@@ -58,6 +60,7 @@ export const addCustomStickerToCartWorkflow = createWorkflow(
       quoted_total: d.quote.total,
       artwork_key: d.input.artwork_key,
       artwork_filename: d.input.artwork_filename,
+      options: d.quote.options,
     }))
     const request = createProofRequestStep(requestInput)
 
@@ -75,6 +78,8 @@ export const addCustomStickerToCartWorkflow = createWorkflow(
             product_title: d.variant.product_title,
             rate_per_sq_in: d.quote.rate_per_sq_in,
             discount_pct: d.quote.discount_pct,
+            surcharge_pct: d.quote.surcharge_pct,
+            options: d.quote.options,
             width_in: d.input.width_in,
             height_in: d.input.height_in,
             area_sq_in: d.quote.area,
