@@ -16,7 +16,7 @@ Project-specific rules for the print-on-demand sticker store. The repo-level `AG
 | Admin API | `src/api/admin/proofs/*`, `src/api/admin/sticker-pricing`, `src/api/admin/sticker-options` |
 | Notifications | `src/subscribers/sticker-proof-notifications.ts` |
 | Order link after payment | `src/subscribers/sticker-order-placed.ts` |
-| Example global pricing | `src/scripts/seed-sticker-pricing.ts` |
+| Catalog seeder (region, categories, tags, products, pricing, attributes) | `src/scripts/seed-sticker-catalog.ts` |
 
 ## Business rules (do not break)
 
@@ -37,7 +37,7 @@ Project-specific rules for the print-on-demand sticker store. The repo-level `AG
 cd apps/backend
 npm exec medusa db:generate sticker      # REQUIRED once after pulling: creates the migration
 npm exec medusa db:migrate
-npm exec medusa exec ./src/scripts/seed-sticker-pricing.ts   # example global rate and discounts, replace with owner values
+npm exec medusa exec ./src/scripts/seed-sticker-catalog.ts   # idempotent; example rates, prices and names, replace with owner values
 npm run test:unit
 ```
 
@@ -46,7 +46,8 @@ Never rewrite an existing migration in `src/modules/sticker/migrations/` once it
 ## Setup checklist
 
 - Set the `S3_*` variables (see `.env.template`). The local file provider cannot issue presigned upload URLs, so custom uploads need S3 or MinIO. Add a bucket CORS rule allowing `PUT` from the storefront origin.
-- Run the seed script first: it creates the seven categories, the global options and the category option overrides (holographic and glitter are gloss only, clear has no split-back). In Admin: create one product per category (handle equal to the category handle, for example `holographic`), put it in that category, set `metadata.custom_sticker` to `true`, and give it a variant with any BDT price (the real price replaces it at add-to-cart time). Choices per kind: `PUT /admin/sticker-options` (global, or with `category_id`; an empty list removes an override). Set the global rule with `PUT /admin/sticker-pricing`; override a category with the same call plus `category_id`; remove an override with `DELETE /admin/sticker-pricing/:id`. Add the `bn` and `en` locales under Store settings.
+- Run the catalog seeder (after `db:migrate` and the starter's initial data seed). It creates: BDT as the default currency, a Bangladesh region and tax region; the seven sticker-type categories plus a "Ready-made stickers" category with Animals, Nature, Space, Food and drink, Fun; tags; one custom product per type (handle equal to the category handle, `metadata.custom_sticker = true`, placeholder price of 1 BDT because the real price is computed at add-to-cart time); eight ready-made products with a Size option and tags; the global pricing rule; the global shape, cut, finish and backing options; and the category option overrides (holographic and glitter are gloss only, clear has no split-back). Re-running skips what exists. It does not create shipping options for Bangladesh (add a service zone and shipping options in Admin) or product images.
+- Change choices per kind with `PUT /admin/sticker-options` (global, or with `category_id`; an empty list removes an override). Set the global rule with `PUT /admin/sticker-pricing`; override a category with the same call plus `category_id`; remove an override with `DELETE /admin/sticker-pricing/:id`. Add the `bn` and `en` locales under Store settings (codes exactly `bn` and `en`, because the URL language is sent as the locale).
 - Notification providers for email and SMS are not wired. The subscriber logs a warning when no provider exists for a channel.
 
 ## Open decisions (defaults chosen, confirm with the owner)

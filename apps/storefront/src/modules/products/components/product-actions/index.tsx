@@ -1,4 +1,5 @@
 "use client"
+import { DEFAULT_COUNTRY_CODE } from "@lib/util/lang"
 
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
@@ -46,7 +47,8 @@ export default function ProductActions({
   )
   const [isUrlVariantApplied, setIsUrlVariantApplied] = useState(false)
   const [isAdding, setIsAdding] = useState(false)
-  const countryCode = useParams().countryCode as string
+  const lang = useParams().lang as string
+  const countryCode = DEFAULT_COUNTRY_CODE
 
   const selectedVariant = useMemo(() => {
     if (!product.variants || product.variants.length === 0) {
@@ -140,7 +142,7 @@ export default function ProductActions({
       <div className="flex flex-col gap-y-2" ref={actionsRef}>
         <form
           method="post"
-          action={`/${countryCode}/cart/add`}
+          action={`/${lang}/cart/add`}
           onSubmit={handleSubmit}
           className="flex flex-col gap-y-2"
           {...{

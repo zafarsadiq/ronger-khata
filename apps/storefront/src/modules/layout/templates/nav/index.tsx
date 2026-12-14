@@ -1,22 +1,14 @@
 import { Suspense } from "react"
 
-import { listLocales } from "@lib/data/locales"
-import { getLocale } from "@lib/data/locale-actions"
 import { getDictionary } from "@lib/i18n"
-import { listRegions } from "@lib/data/regions"
-import { StoreRegion } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import CartButton from "@modules/layout/components/cart-button"
 import Search from "@modules/layout/components/search"
+import LangSwitch from "@modules/layout/components/lang-switch"
 import SideMenu from "@modules/layout/components/side-menu"
 
 export default async function Nav() {
-  const { dict } = await getDictionary()
-  const [regions, locales, currentLocale] = await Promise.all([
-    listRegions().then((regions: StoreRegion[]) => regions),
-    listLocales(),
-    getLocale(),
-  ])
+  const { dict, locale } = await getDictionary()
 
   const links = [
     { href: "/custom", label: dict["nav.custom"] },
@@ -56,6 +48,7 @@ export default async function Nav() {
             </div>
 
             <div className="flex items-center gap-x-5 h-full ml-auto small:ml-0">
+              <LangSwitch lang={locale} />
               <Search />
               <LocalizedClientLink
                 className="hidden small:block hover:text-ui-fg-base"
@@ -79,11 +72,7 @@ export default async function Nav() {
               </Suspense>
               {/* Menu keeps the language and country switchers reachable everywhere. */}
               <div className="h-full">
-                <SideMenu
-                  regions={regions}
-                  locales={locales}
-                  currentLocale={currentLocale}
-                />
+                <SideMenu />
               </div>
             </div>
           </nav>

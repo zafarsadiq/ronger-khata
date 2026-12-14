@@ -19,7 +19,7 @@ import { convertToLocale } from "@lib/util/money"
 type Props = {
   dict: Dictionary
   locale: AppLocale
-  countryCode: string
+  lang: string
   currencyCode: string
   requests: ProofRequest[]
 }
@@ -27,7 +27,7 @@ type Props = {
 export default function ProofReview({
   dict,
   locale,
-  countryCode,
+  lang,
   currencyCode,
   requests,
 }: Props) {
@@ -223,7 +223,7 @@ export default function ProofReview({
           <button
             type="button"
             className="rounded-rounded bg-[var(--rk-navy)] px-5 py-3 font-semibold text-white"
-            onClick={() => router.push(`/${countryCode}/cart`)}
+            onClick={() => router.push(`/${lang}/cart`)}
           >
             {dict["proofs.toCheckout"]}
           </button>

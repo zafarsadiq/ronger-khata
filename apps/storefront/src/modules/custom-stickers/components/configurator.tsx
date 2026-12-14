@@ -33,6 +33,7 @@ export type CustomProductOption = {
 type Props = {
   dict: Dictionary
   locale: AppLocale
+  lang: string
   countryCode: string
   currencyCode: string
   products: CustomProductOption[]
@@ -48,6 +49,7 @@ const clamp = (v: number, min: number, max: number) =>
 export default function Configurator({
   dict,
   locale,
+  lang,
   countryCode,
   currencyCode,
   products,
@@ -265,7 +267,7 @@ export default function Configurator({
         return setError(errorText(dict, res.code))
       }
 
-      router.push(`/${countryCode}/cart`)
+      router.push(`/${lang}/cart`)
     })
   }
 
