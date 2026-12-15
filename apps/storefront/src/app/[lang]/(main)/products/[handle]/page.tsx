@@ -10,9 +10,8 @@ import {
   getPricedVariants,
   toJsonLd,
 } from "@lib/util/product-structured-data"
-import { LANGS } from "@lib/util/lang"
+import { DEFAULT_COUNTRY_CODE, LANGS, STORE_CURRENCY_CODE } from "@lib/util/lang"
 import { getSiteOrigin, STORE_NAME } from "@lib/util/site"
-import { DEFAULT_COUNTRY_CODE } from "@lib/util/lang"
 
 type Props = {
   params: Promise<{ lang: string; handle: string }>
@@ -24,11 +23,6 @@ export const revalidate = 60
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
   const { handle } = params
-  const region = await getRegion(DEFAULT_COUNTRY_CODE)
-
-  if (!region) {
-    notFound()
-  }
 
   const product = await listProducts({
     countryCode: DEFAULT_COUNTRY_CODE,
@@ -63,13 +57,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 }
 
-const ProductMetaTags = ({
-  product,
-  region,
-}: {
-  product: HttpTypes.StoreProduct
-  region: HttpTypes.StoreRegion
-}) => {
+const ProductMetaTags = ({ product }: { product: HttpTypes.StoreProduct }) => {
   const variants = getPricedVariants(product)
   const cheapest = variants.reduce<HttpTypes.StoreProductVariant | undefined>(
     (min, v) =>
@@ -80,7 +68,7 @@ const ProductMetaTags = ({
         : min,
     undefined
   )
-  const currency = region.currency_code.toUpperCase()
+  const currency = STORE_CURRENCY_CODE.toUpperCase()
   const amount = cheapest?.calculated_price?.calculated_amount?.toFixed(2)
 
   return (
@@ -129,7 +117,7 @@ export default async function ProductPage(props: Props) {
 
   return (
     <>
-      <ProductMetaTags product={pricedProduct} region={region} />
+      <ProductMetaTags product={pricedProduct} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: toJsonLd(structuredData) }}

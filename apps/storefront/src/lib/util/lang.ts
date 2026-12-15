@@ -7,6 +7,10 @@ export const DEFAULT_COUNTRY_CODE = (
   process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"
 ).toLowerCase()
 
+// The store always prices in the same currency, whatever region the data
+// resolves to. It is the Bangladesh taka (BDT).
+export const STORE_CURRENCY_CODE = "bdt"
+
 // Machine-facing APIs (UCP, agents) link to the English pages.
 export const UCP_LANG: Lang = "en"
 

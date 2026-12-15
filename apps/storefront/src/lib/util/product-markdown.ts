@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import { isVariantInStock } from "./inventory"
+import { STORE_CURRENCY_CODE } from "@lib/util/lang"
 import { convertToLocale } from "./money"
 import { getPricedVariants } from "./product-structured-data"
 import { formatDayRange, getRegionPolicies } from "./store-policies"
@@ -19,7 +20,7 @@ export const renderProductMarkdown = ({
 }) => {
   const base = `${origin}/${lang}`
   const productUrl = `${base}/products/${product.handle}`
-  const currency = region.currency_code
+  const currency = STORE_CURRENCY_CODE
   const policies = getRegionPolicies(region)
   const optionTitles = new Map(
     (product.options ?? []).map((option) => [option.id, option.title])

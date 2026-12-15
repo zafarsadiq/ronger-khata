@@ -1,11 +1,9 @@
 import { retrieveCustomer } from "@lib/data/customer"
 import { listProducts } from "@lib/data/products"
-import { getRegion } from "@lib/data/regions"
 import { getDictionary } from "@lib/i18n"
 import Configurator from "@modules/custom-stickers/components/configurator"
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
-import { DEFAULT_COUNTRY_CODE } from "@lib/util/lang"
+import { DEFAULT_COUNTRY_CODE, STORE_CURRENCY_CODE } from "@lib/util/lang"
 
 export const metadata: Metadata = {
   title: "Custom stickers",
@@ -27,12 +25,6 @@ export default async function CustomStickersPage(props: {
   const initialOptions = Object.fromEntries(
     Object.entries({ shape, cut, finish, backing }).filter(([, v]) => !!v)
   )
-  const region = await getRegion(countryCode)
-
-  if (!region) {
-    return notFound()
-  }
-
   const [{ dict, locale }, customer, listing] = await Promise.all([
     getDictionary(),
     retrieveCustomer(),
@@ -64,7 +56,7 @@ export default async function CustomStickersPage(props: {
         locale={locale}
         lang={lang}
         countryCode={countryCode}
-        currencyCode={region.currency_code}
+        currencyCode={STORE_CURRENCY_CODE}
         products={products}
         initialType={type}
         initialOptions={initialOptions}

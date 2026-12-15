@@ -1,7 +1,6 @@
-import { UCP_LANG } from "@lib/util/lang"
+import { STORE_CURRENCY_CODE, UCP_LANG } from "@lib/util/lang"
 import { listCategories } from "@lib/data/categories"
 import { listCollections } from "@lib/data/collections"
-import { listRegions } from "@lib/data/regions"
 import { UCP_MCP_PATH, UCP_REST_BASE_PATH } from "@lib/ucp/ucp"
 import {
   getRequestOrigin,
@@ -11,16 +10,12 @@ import {
 export async function GET(request: Request) {
   const origin = getRequestOrigin(request)
 
-  const [regions, categories, { collections }] = await Promise.all([
-    listRegions(),
+  const [categories, { collections }] = await Promise.all([
     listCategories({ fields: "name,handle,parent_category_id", limit: 50 }),
     listCollections({ fields: "title,handle", limit: "50" }),
   ])
 
   const base = `${origin}/${UCP_LANG}`
-  const currencies = Array.from(
-    new Set(regions.map((r) => r.currency_code?.toUpperCase()).filter(Boolean))
-  )
 
   const links = [
     ...categories
@@ -31,7 +26,7 @@ export async function GET(request: Request) {
 
   const body = `# ${STORE_NAME}
 
-> Online sticker store. Prices in ${currencies.join(", ")}.
+> Online sticker store. Prices in ${STORE_CURRENCY_CODE.toUpperCase()}.
 
 URLs are prefixed with a language code: \`bn\` (Bangla) or \`en\` (English), for example \`${base}\`.
 

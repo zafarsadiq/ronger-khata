@@ -16,7 +16,7 @@ import {
   UcpResult,
 } from "./ucp"
 import { HttpTypes } from "@medusajs/types"
-import { UCP_LANG } from "@lib/util/lang"
+import { STORE_CURRENCY_CODE, UCP_LANG } from "@lib/util/lang"
 
 type Input = Record<string, unknown>
 
@@ -114,7 +114,7 @@ export const searchCatalog = async (request: Request, input: Input): Promise<Ucp
 
   return ucpResult(CATALOG_SEARCH, {
     products: products.map((product) =>
-      toUcpProduct(product, resolved.region.currency_code, `${base}/${product.handle}`)
+      toUcpProduct(product, STORE_CURRENCY_CODE, `${base}/${product.handle}`)
     ),
     pagination: {
       has_next_page: nextOffset < count,
@@ -176,7 +176,7 @@ export const lookupCatalog = async (request: Request, input: Input): Promise<Ucp
 
   return ucpResult(CATALOG_LOOKUP, {
     products: Array.from(products.values()).map((product) =>
-      toUcpProduct(product, resolved.region.currency_code, `${base}/${product.handle}`)
+      toUcpProduct(product, STORE_CURRENCY_CODE, `${base}/${product.handle}`)
     ),
     messages: ids
       .filter((id) => !found.has(id))

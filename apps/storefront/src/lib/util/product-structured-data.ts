@@ -1,6 +1,7 @@
 import { HttpTypes } from "@medusajs/types"
 import { isVariantInStock } from "./inventory"
 import { STORE_NAME } from "./site"
+import { STORE_CURRENCY_CODE } from "@lib/util/lang"
 import {
   buildReturnPolicy,
   buildShippingDetails,
@@ -26,7 +27,7 @@ export const buildProductStructuredData = ({
   countryCode: string
   productUrl: string
 }) => {
-  const currency = region.currency_code.toUpperCase()
+  const currency = STORE_CURRENCY_CODE.toUpperCase()
   const images = (product.images ?? [])
     .map((image) => image.url)
     .filter(Boolean)

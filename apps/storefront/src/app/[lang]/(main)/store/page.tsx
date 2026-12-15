@@ -1,22 +1,12 @@
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
-import { DEFAULT_COUNTRY_CODE } from "@lib/util/lang"
-
-import { getRegion } from "@lib/data/regions"
 import StoreTemplate from "@modules/store/templates"
+import { STORE_CURRENCY_CODE } from "@lib/util/lang"
 
 export const metadata: Metadata = {
   title: "Store",
   description: "Explore all of our products.",
 }
 
-export default async function StorePage() {
-  const countryCode = DEFAULT_COUNTRY_CODE
-  const region = await getRegion(countryCode)
-
-  if (!region) {
-    notFound()
-  }
-
-  return <StoreTemplate currencyCode={region.currency_code} />
+export default function StorePage() {
+  return <StoreTemplate currencyCode={STORE_CURRENCY_CODE} />
 }

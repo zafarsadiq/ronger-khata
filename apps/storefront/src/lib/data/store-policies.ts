@@ -2,6 +2,7 @@
 
 import { getRegionPolicies, StorePolicies } from "@lib/util/store-policies"
 import { listRegions } from "./regions"
+import { STORE_CURRENCY_CODE } from "@lib/util/lang"
 
 export const getStorePolicies = async (countryCode: string) => {
   const regions = await listRegions()
@@ -11,7 +12,7 @@ export const getStorePolicies = async (countryCode: string) => {
 
   return {
     current: getRegionPolicies(current),
-    currencyCode: current?.currency_code ?? "",
+    currencyCode: STORE_CURRENCY_CODE,
     regions: regions.flatMap((region) => {
       const policies = getRegionPolicies(region)
       return policies ? [{ id: region.id, name: region.name, policies }] : []
