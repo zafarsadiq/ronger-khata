@@ -1,0 +1,2 @@
+- Skill installation via `commandcode skills add`: adding a repo path (e.g., `medusajs/medusa-agent-skills`) installs all skills in the repo; adding a path scoped to a plugin directory (e.g., `medusajs/medusa-agent-skills/plugins/medusa-dev`) installs only that plugin's skills; the `--skill` flag does not restrict which skills get installed. Confidence: 0.8
+- Skills are installed at the project level under `.commandcode/skills/` when the `commandcode skills add` command runs in the project root. Confidence: 0.7
