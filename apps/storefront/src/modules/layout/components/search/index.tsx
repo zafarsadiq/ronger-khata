@@ -117,13 +117,13 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
 
 const Search = () => {
   const { state: isOpen, open, close } = useToggleState()
-  const { countryCode } = useParams<{ countryCode: string }>()
+  const { lang } = useParams<{ lang: string }>()
 
   return (
     <>
       {/* A real link so search works without JavaScript; with JS it opens the drawer instead. */}
       <Link
-        href={`/${countryCode}/search`}
+        href={`/${lang}/search`}
         onClick={(event) => {
           event.preventDefault()
           open()

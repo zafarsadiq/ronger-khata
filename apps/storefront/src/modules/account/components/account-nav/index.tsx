@@ -18,16 +18,16 @@ const AccountNav = ({
   customer: HttpTypes.StoreCustomer | null
 }) => {
   const route = usePathname()
-  const { countryCode } = useParams() as { countryCode: string }
+  const { lang } = useParams() as { lang: string }
 
   const handleLogout = async () => {
-    await signout(countryCode)
+    await signout(lang)
   }
 
   return (
     <div>
       <div className="small:hidden" data-testid="mobile-account-nav">
-        {route !== `/${countryCode}/account` ? (
+        {route !== `/${lang}/account` ? (
           <LocalizedClientLink
             href="/account"
             className="flex items-center gap-x-2 text-small-regular py-2"
@@ -202,9 +202,9 @@ const AccountNavLink = ({
   children,
   "data-testid": dataTestId,
 }: AccountNavLinkProps) => {
-  const { countryCode }: { countryCode: string } = useParams()
+  const { lang }: { lang: string } = useParams()
 
-  const active = route.split(countryCode)[1] === href
+  const active = route.slice(lang.length + 1) === href
   return (
     <LocalizedClientLink
       href={href}

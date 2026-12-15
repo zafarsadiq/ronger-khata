@@ -1,7 +1,7 @@
 import { sdk } from "@lib/config"
-import { listRegions } from "@lib/data/regions"
-import { getSiteOrigin, listCountryCodes } from "@lib/util/site"
+import { getSiteOrigin } from "@lib/util/site"
 import type { MetadataRoute } from "next"
+import { LANGS } from "@lib/util/lang"
 
 const STATIC_PATHS = [
   "",
@@ -32,9 +32,8 @@ type Entry = { handle?: string | null; updated_at?: string | Date | null }
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const query = { fields: "handle,updated_at", limit: PAGE_SIZE }
 
-  const [origin, regions, products, categories, collections] = await Promise.all([
+  const [origin, products, categories, collections] = await Promise.all([
     getSiteOrigin(),
-    listRegions(),
     listAll<Entry>((offset) =>
       sdk.store.product
         .list({ ...query, offset })
@@ -60,8 +59,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: item.updated_at ? new Date(item.updated_at) : undefined,
       }))
 
-  return listCountryCodes(regions).flatMap((countryCode) => {
-    const base = `${origin}/${countryCode}`
+  return LANGS.flatMap((lang) => {
+    const base = `${origin}/${lang}`
     return [
       ...STATIC_PATHS.map((path) => ({ url: `${base}${path}` })),
       ...toEntries(base, "products", products),

@@ -1,11 +1,10 @@
+import { UCP_LANG } from "@lib/util/lang"
 import { listCategories } from "@lib/data/categories"
 import { listCollections } from "@lib/data/collections"
 import { listRegions } from "@lib/data/regions"
 import { UCP_MCP_PATH, UCP_REST_BASE_PATH } from "@lib/ucp/ucp"
 import {
-  getDefaultCountryCode,
   getRequestOrigin,
-  listCountryCodes,
   STORE_NAME,
 } from "@lib/util/site"
 
@@ -18,8 +17,7 @@ export async function GET(request: Request) {
     listCollections({ fields: "title,handle", limit: "50" }),
   ])
 
-  const countries = listCountryCodes(regions)
-  const base = `${origin}/${getDefaultCountryCode(regions)}`
+  const base = `${origin}/${UCP_LANG}`
   const currencies = Array.from(
     new Set(regions.map((r) => r.currency_code?.toUpperCase()).filter(Boolean))
   )
@@ -33,9 +31,9 @@ export async function GET(request: Request) {
 
   const body = `# ${STORE_NAME}
 
-> Online store. Ships to ${countries.length} countries. Prices in ${currencies.join(", ")}.
+> Online sticker store. Prices in ${currencies.join(", ")}.
 
-URLs are prefixed with a two-letter country code that sets currency and pricing, for example \`${base}\`. Available country codes: ${countries.join(", ")}.
+URLs are prefixed with a language code: \`bn\` (Bangla) or \`en\` (English), for example \`${base}\`.
 
 ## Shop
 - [All products](${base}/store)

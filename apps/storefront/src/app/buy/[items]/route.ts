@@ -7,6 +7,7 @@ import {
 } from "@lib/util/server-cart"
 import { getRequestOrigin } from "@lib/util/site"
 import { NextResponse } from "next/server"
+import { resolveLang } from "@lib/util/lang"
 
 const ITEM_PATTERN = /^([A-Za-z0-9._-]+|~[A-Za-z0-9_-]+):([1-9][0-9]*)$/
 const NO_STORE = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }
@@ -66,7 +67,7 @@ export async function GET(
   await activateCart(cartId)
 
   return NextResponse.redirect(
-    `${getRequestOrigin(request)}/${resolved.countryCode}/checkout`,
+    `${getRequestOrigin(request)}/${resolveLang(request.headers)}/checkout`,
     { status: 303, headers: NO_STORE }
   )
 }

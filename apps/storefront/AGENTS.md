@@ -34,3 +34,10 @@ Project-specific rules. The managed Next.js blocks above are written by `next de
 - Pages that show translated text must not be `force-static`: the language comes from a cookie and request headers.
 - Optional env (server side, defaults match the backend): `STICKER_MIN_SIZE_IN`, `STICKER_MAX_SIZE_IN`, `STICKER_UPLOAD_MAX_MB`, `STICKER_UPLOAD_MIME_TYPES`.
 - Starter pages (account, checkout, cart, footer) still have English-only strings. Translating them and rebranding the home page and footer are open tasks.
+
+## URLs and region
+
+- The first URL segment is the language, `bn` or `en` (routes live under `src/app/[lang]`). There is no country code in URLs. The store sells in one region (Bangladesh, BDT); its country code is the constant `DEFAULT_COUNTRY_CODE` in `src/lib/util/lang.ts` (env `NEXT_PUBLIC_DEFAULT_REGION`, default `bd`). Data-layer functions still take a `countryCode` argument; pages pass `DEFAULT_COUNTRY_CODE`, never a URL value.
+- Build links with `LocalizedClientLink` or `/${lang}/...`. Do not put a region or country in a path.
+- `src/middleware.ts` redirects a URL without a language to `/bn` or `/en`: saved `_medusa_locale` cookie, then country header (`BD` gives `bn`), then `en`. It also passes the URL language to server code in the `x-rk-lang` header, which `getLocale()` reads first. A language in the URL wins over the cookie for that page view but does not change the cookie; only the visible `EN | বাংলা` switch (`modules/layout/components/lang-switch`) saves a choice.
+- Machine endpoints (UCP, llms.txt, sitemap) link to `/en`; the sitemap and hreflang list both languages.

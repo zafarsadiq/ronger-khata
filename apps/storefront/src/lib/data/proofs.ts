@@ -64,7 +64,7 @@ export async function sendProofFeedback(
       headers,
     })
     .then(() => {
-      revalidatePath("/[countryCode]/account/proofs", "page")
+      revalidatePath("/[lang]/account/proofs", "page")
       return { ok: true }
     })
     .catch((e) => ({ ok: false, code: (e as Error).message }))
@@ -78,7 +78,7 @@ export async function approveProof(
   return sdk.client
     .fetch(`/store/proofs/${proofId}/approve`, { method: "POST", headers })
     .then(() => {
-      revalidatePath("/[countryCode]/account/proofs", "page")
+      revalidatePath("/[lang]/account/proofs", "page")
       return { ok: true }
     })
     .catch((e) => ({ ok: false, code: (e as Error).message }))

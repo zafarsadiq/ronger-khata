@@ -5,21 +5,22 @@ import { getAuthHeaders, setCartId } from "@lib/data/cookies"
 import { HttpTypes } from "@medusajs/types"
 import { unstable_rethrow } from "next/navigation"
 import { NextRequest, NextResponse } from "next/server"
+import { isLang } from "@lib/util/lang"
 
 export async function GET(req: NextRequest) {
   const { origin, searchParams } = req.nextUrl
 
   const cartId = searchParams.get("cart_id")
-  const countryCode = searchParams.get("country_code")
+  const lang = searchParams.get("lang")
   const paymentIntent = searchParams.get("payment_intent")
   const paymentIntentClientSecret = searchParams.get(
     "payment_intent_client_secret"
   )
   const redirectStatus = searchParams.get("redirect_status")
 
-  // Without a country code the middleware resolves the customer's region and
-  // prefixes it; either way every redirect below stays on this origin.
-  const prefix = countryCode ? `/${countryCode}` : ""
+  // Without a valid language the middleware picks one and prefixes it; either
+  // way every redirect below stays on this origin.
+  const prefix = isLang(lang) ? `/${lang}` : ""
   const rejected = () =>
     NextResponse.redirect(`${origin}${prefix}/cart?error=payment_failed`)
 

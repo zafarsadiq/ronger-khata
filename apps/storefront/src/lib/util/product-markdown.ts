@@ -8,14 +8,16 @@ export const renderProductMarkdown = ({
   product,
   region,
   origin,
+  lang,
   countryCode,
 }: {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   origin: string
+  lang: string
   countryCode: string
 }) => {
-  const base = `${origin}/${countryCode}`
+  const base = `${origin}/${lang}`
   const productUrl = `${base}/products/${product.handle}`
   const currency = region.currency_code
   const policies = getRegionPolicies(region)

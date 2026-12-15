@@ -1,0 +1,42 @@
+import { retrieveCart } from "@lib/data/cart"
+import { retrieveCustomer } from "@lib/data/customer"
+import PaymentWrapper from "@modules/checkout/components/payment-wrapper"
+import CheckoutForm from "@modules/checkout/templates/checkout-form"
+import CheckoutSummary from "@modules/checkout/templates/checkout-summary"
+import { Metadata } from "next"
+import { isCartBlockedByProofs } from "@lib/data/custom-stickers"
+import { notFound, redirect } from "next/navigation"
+
+export const metadata: Metadata = {
+  title: "Checkout",
+}
+
+export default async function Checkout(props: {
+  params: Promise<{ lang: string }>
+}) {
+  const { lang } = await props.params
+  const cart = await retrieveCart()
+
+  if (!cart) {
+    return notFound()
+  }
+
+  // Direct visits to /checkout are bounced while a custom proof is unapproved.
+  if (
+    cart.items?.some((i) => i.metadata?.custom) &&
+    (await isCartBlockedByProofs(cart.id))
+  ) {
+    redirect(`/${lang}/account/proofs`)
+  }
+
+  const customer = await retrieveCustomer()
+
+  return (
+    <div className="grid grid-cols-1 small:grid-cols-[1fr_416px] content-container gap-x-40 py-12">
+      <PaymentWrapper cart={cart}>
+        <CheckoutForm cart={cart} customer={customer} />
+      </PaymentWrapper>
+      <CheckoutSummary cart={cart} />
+    </div>
+  )
+}

@@ -1,11 +1,10 @@
 import "server-only"
 import { headers } from "next/headers"
+import { DEFAULT_COUNTRY_CODE } from "./lang"
 
-export const STORE_NAME = "Medusa Store"
+export { DEFAULT_COUNTRY_CODE }
 
-export const DEFAULT_COUNTRY_CODE = (
-  process.env.NEXT_PUBLIC_DEFAULT_REGION || "dk"
-).toLowerCase()
+export const STORE_NAME = "Ronger Khata"
 
 const configuredUrl = () => process.env.NEXT_PUBLIC_BASE_URL?.replace(/\/$/, "")
 

@@ -36,7 +36,7 @@ const AdyenPaymentButton = ({
 }: AdyenPaymentButtonProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const { countryCode } = useParams()
+  const { lang } = useParams()
 
   const session = cart.payment_collection?.payment_sessions?.find((s) =>
     isAdyen(s.provider_id)
@@ -91,7 +91,7 @@ const AdyenPaymentButton = ({
               store_payment_method: state.data.storePaymentMethod,
               origin: window.location.origin,
               // Used when the shopper's bank redirects them for authentication.
-              return_url: `${window.location.origin}/api/payment-return?cart_id=${cart.id}&country_code=${countryCode}`,
+              return_url: `${window.location.origin}/api/payment-return?cart_id=${cart.id}&lang=${lang}`,
             }),
             actions
           )

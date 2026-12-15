@@ -79,7 +79,7 @@ const StripePaymentButton = ({
 
   const stripe = useStripe()
   const elements = useElements()
-  const { countryCode } = useParams()
+  const { lang } = useParams()
 
   const disabled = !stripe || !elements ? true : false
 
@@ -94,7 +94,7 @@ const StripePaymentButton = ({
       .confirmPayment({
         elements,
         confirmParams: {
-          return_url: `${window.location.origin}/api/payment-return?cart_id=${cart.id}&country_code=${countryCode}`,
+          return_url: `${window.location.origin}/api/payment-return?cart_id=${cart.id}&lang=${lang}`,
           payment_method_data: {
             billing_details: {
               name:
