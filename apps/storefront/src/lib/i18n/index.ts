@@ -30,15 +30,15 @@ export function format(
   return text.replace(/\{(\w+)\}/g, (_, k) => String(values[k] ?? ""))
 }
 
-/** Numbers use Bangla digits when the locale is Bangla. */
+/** Numbers always use Latin digits; -u-nu-latn keeps Bangla currency and grouping. */
 export function formatNumber(locale: AppLocale, n: number): string {
-  return new Intl.NumberFormat(locale === "bn" ? "bn-BD" : "en-US", {
+  return new Intl.NumberFormat(locale === "bn" ? "bn-BD-u-nu-latn" : "en-US", {
     maximumFractionDigits: 2,
   }).format(n)
 }
 
 export function intlLocale(locale: AppLocale): string {
-  return locale === "bn" ? "bn-BD" : "en-US"
+  return locale === "bn" ? "bn-BD-u-nu-latn" : "en-US"
 }
 
 export function errorText(dict: Dictionary, code: string | undefined): string {
