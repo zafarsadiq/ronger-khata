@@ -3,14 +3,13 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
 } from "@medusajs/framework/utils"
-import { STICKER_MODULE } from "../../modules/sticker"
-import StickerModuleService from "../../modules/sticker/service"
+import { CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT } from "../../lib/custom-order"
 
-// Server-side checkout gate. The order cannot be created, and payment cannot be
-// captured, unless every custom item's LATEST proof version is approved.
+// Displaying the paid checkout path for a cart with a Custom Sticker would
+// bypass the proof-first lifecycle. Any such cart must use the deferred
+// custom-order completion flow instead.
 completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const service: StickerModuleService = container.resolve(STICKER_MODULE)
 
   const { data } = await query.graph({
     entity: "cart",
@@ -19,10 +18,10 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
   })
 
   for (const item of data[0]?.items ?? []) {
-    if (item?.metadata?.custom && !(await service.isLineItemApproved(item.id))) {
+    if (item?.metadata?.custom) {
       throw new MedusaError(
         MedusaError.Types.NOT_ALLOWED,
-        "PROOF_NOT_APPROVED"
+        CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT
       )
     }
   }
