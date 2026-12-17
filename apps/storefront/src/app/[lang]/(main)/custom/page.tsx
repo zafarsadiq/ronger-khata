@@ -4,6 +4,7 @@ import { getDictionary } from "@lib/i18n"
 import Configurator from "@modules/custom-stickers/components/configurator"
 import { Metadata } from "next"
 import { DEFAULT_COUNTRY_CODE, STORE_CURRENCY_CODE } from "@lib/util/lang"
+import { socialProviders } from "@lib/util/social-providers"
 
 export const metadata: Metadata = {
   title: "Custom stickers",
@@ -61,6 +62,7 @@ export default async function CustomStickersPage(props: {
         initialType={type}
         initialOptions={initialOptions}
         loggedIn={!!customer}
+        socialProviders={socialProviders()}
         limits={{
           min: Number(process.env.STICKER_MIN_SIZE_IN ?? 1),
           max: Number(process.env.STICKER_MAX_SIZE_IN ?? 12),

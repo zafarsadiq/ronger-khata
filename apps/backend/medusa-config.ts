@@ -1,6 +1,27 @@
-import { loadEnv, defineConfig } from '@medusajs/framework/utils'
+import {
+  loadEnv,
+  defineConfig,
+  ContainerRegistrationKeys,
+  Modules,
+} from '@medusajs/framework/utils'
 
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
+
+// Social login is on for a provider only when its credentials are set.
+const social = (["google", "facebook"] as const).flatMap((id) => {
+  const env = id.toUpperCase()
+  const clientId = process.env[`${env}_CLIENT_ID`]
+  const clientSecret = process.env[`${env}_CLIENT_SECRET`]
+  const callbackUrl = process.env[`${env}_CALLBACK_URL`]
+
+  return clientId && clientSecret && callbackUrl
+    ? [{
+        resolve: id === "google" ? "@medusajs/medusa/auth-google" : "./src/modules/auth-facebook",
+        id,
+        options: { clientId, clientSecret, callbackUrl },
+      }]
+    : []
+})
 
 module.exports = defineConfig({
   projectConfig: {
@@ -12,10 +33,23 @@ module.exports = defineConfig({
       authCors: process.env.AUTH_CORS!,
       jwtSecret: process.env.JWT_SECRET,
       cookieSecret: process.env.COOKIE_SECRET,
+      // Admin users stay on email and password, so a social account can never
+      // become an admin.
+      authMethodsPerActor: {
+        user: ["emailpass"],
+        customer: ["emailpass", ...social.map((p) => p.id)],
+      },
     }
   },
   modules: [
     { resolve: './src/modules/sticker' },
+    {
+      resolve: '@medusajs/medusa/auth',
+      dependencies: [Modules.CACHE, ContainerRegistrationKeys.LOGGER],
+      options: {
+        providers: [{ resolve: '@medusajs/medusa/auth-emailpass', id: 'emailpass' }, ...social],
+      },
+    },
     // Private file storage for customer artwork and proofs. Required for custom
     // sticker uploads: the local provider cannot issue presigned upload URLs.
     ...(process.env.S3_BUCKET

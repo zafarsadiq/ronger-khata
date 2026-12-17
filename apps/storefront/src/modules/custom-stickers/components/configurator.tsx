@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
+import LoginModal from "./login-modal"
+import type { SocialProvider } from "@lib/util/social-providers"
 import {
   getArtworkUploadUrl,
   getPricing,
@@ -22,7 +24,6 @@ import {
   intlLocale,
 } from "@lib/i18n"
 import { convertToLocale } from "@lib/util/money"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
 export type CustomProductOption = {
   handle: string
@@ -40,6 +41,7 @@ type Props = {
   initialType?: string
   initialOptions?: Partial<Record<OptionKind, string>>
   loggedIn: boolean
+  socialProviders: SocialProvider[]
   limits: { min: number; max: number; maxMb: number; mimeTypes: string[] }
 }
 
@@ -56,6 +58,7 @@ export default function Configurator({
   initialType,
   initialOptions,
   loggedIn,
+  socialProviders,
   limits,
 }: Props) {
   const router = useRouter()
@@ -72,6 +75,7 @@ export default function Configurator({
   const [previewUrl, setPreviewUrl] = useState("")
   const [quote, setQuote] = useState<Quote | null>(null)
   const [error, setError] = useState("")
+  const [loginOpen, setLoginOpen] = useState(false)
   const requestId = useRef(0)
 
   const product = products.find((p) => p.handle === handle)
@@ -221,13 +225,18 @@ export default function Configurator({
     }
   }
 
-  function submit() {
+  // `signedIn` covers the moment after login, before `loggedIn` refreshes.
+  function submit(signedIn = loggedIn) {
     if (!file) {
       return setError(errorText(dict, "NEED_FILE"))
     }
 
     if (!product || !quote?.ok) {
       return setError(errorText(dict, quote?.code))
+    }
+
+    if (!signedIn) {
+      return setLoginOpen(true)
     }
 
     startTransition(async () => {
@@ -567,22 +576,26 @@ export default function Configurator({
 
         <p className="mt-4 text-small-regular text-ui-fg-subtle">{dict["custom.proofNote"]}</p>
 
-        {loggedIn ? (
-          <button
-            type="button"
-            onClick={submit}
-            disabled={pending || !quote?.ok}
-            className="mt-4 rounded-rounded bg-[var(--rk-yellow)] px-5 py-3 font-semibold text-[var(--rk-navy)] disabled:opacity-50"
-          >
-            {pending ? dict["custom.submitting"] : dict["custom.submit"]}
-          </button>
-        ) : (
-          <p className="mt-4">
-            {dict["custom.loginRequired"]}{" "}
-            <LocalizedClientLink href="/account" className="underline">
-              {dict["custom.signIn"]}
-            </LocalizedClientLink>
-          </p>
+        <button
+          type="button"
+          onClick={() => submit()}
+          disabled={pending || !quote?.ok}
+          className="mt-4 rounded-rounded bg-[var(--rk-yellow)] px-5 py-3 font-semibold text-[var(--rk-navy)] disabled:opacity-50"
+        >
+          {pending ? dict["custom.submitting"] : dict["custom.submit"]}
+        </button>
+
+        {loginOpen && (
+          <LoginModal
+            dict={dict}
+            providers={socialProviders}
+            onClose={() => setLoginOpen(false)}
+            onSuccess={() => {
+              setLoginOpen(false)
+              router.refresh()
+              submit(true)
+            }}
+          />
         )}
       </div>
     </div>
