@@ -9,7 +9,7 @@ Project-specific rules for the print-on-demand sticker store. The repo-level `AG
 | Data models + service | `src/modules/sticker/` (`pricing_rule`, `sticker_option`, `proof_request`, `proof`, `proof_message`, `sticker_audit_log`) |
 | Pricing math (pure, unit-tested) | `src/lib/pricing.ts` (+ `pricing-rules.ts` loader), tests in `src/lib/__tests__/` |
 | Env-driven limits | `src/lib/sticker-config.ts` |
-| Workflows and steps | `src/workflows/` (`add-custom-sticker-to-cart`, `upload-proof`, `submit-proof-feedback`, `approve-proof`, `reply-to-proof`, `quote-sticker`, `quote-quantity-prices`, `get-sticker-pricing`, `create-upload-url`, `upsert-pricing-rule`, `delete-pricing-rule`, `replace-sticker-options`) |
+| Workflows and steps | `src/workflows/` (`add-custom-sticker-to-cart`, `upload-proof`, `submit-proof-feedback`, `approve-proof`, `reply-to-proof`, `quote-sticker`, `quote-quantity-prices`, `get-sticker-pricing`, `upload-file`, `upsert-pricing-rule`, `delete-pricing-rule`, `replace-sticker-options`) |
 | Checkout gate | `src/workflows/hooks/complete-cart-validate.ts` |
 | Custom item lock | `src/workflows/hooks/update-line-item-validate.ts` |
 | Store API | `src/api/store/custom-stickers/*`, `src/api/store/proofs/*` |
@@ -26,7 +26,7 @@ Project-specific rules for the print-on-demand sticker store. The repo-level `AG
 4. Checkout is blocked server-side by the `completeCartWorkflow` `validate` hook until the LATEST proof of every custom line item is `approved`. Uploading a new version marks older ones `superseded`, so an old approval can never unlock checkout. Do not weaken this hook; UI checks are only hints.
 5. Custom line items cannot be edited in the cart (hook on `updateLineItemInCartWorkflow`). Deleting is allowed.
 6. Customers reach only their own data: every `/store/proofs/*` action loads the proof through `load-owned-latest-proof`, and a foreign proof looks like "not found".
-7. Files are private. Storage keys never leave the backend; responses carry short-lived presigned URLs (`src/lib/proof-view.ts`). Artwork keys are scoped as `artwork/<customer_id>/...` and checked on submit. Type and size are validated in `create-upload-url` (server side).
+7. Files are private. Storage keys never leave the backend; responses carry short-lived presigned URLs (`src/lib/proof-view.ts`). Artwork keys are scoped as `artwork/<customer_id>/...` and checked on submit. Type and size are validated in `upload-file` (server side). With no S3 config, the local file provider stores uploads under `apps/backend/static` (dev only).
 8. Every submit, proof upload, feedback, reply, approval and payment link writes a `sticker_audit_log` row (`write-audit-log` step).
 9. Proof conversation (`proof_message`) is operational. Public product reviews are a separate feature; never reuse these tables.
 10. Error codes (`NO_TIER`, `BAD_SIZE`, `FILE_REJECTED`, `PROOF_NOT_APPROVED`, ...) are thrown as `MedusaError` messages. The storefront maps them to translated text, so keep them stable and add a key to both dictionaries when adding one.
@@ -45,7 +45,7 @@ Never rewrite an existing migration in `src/modules/sticker/migrations/` once it
 
 ## Setup checklist
 
-- Set the `S3_*` variables (see `.env.template`). The local file provider cannot issue presigned upload URLs, so custom uploads need S3 or MinIO. Add a bucket CORS rule allowing `PUT` from the storefront origin.
+- Uploads use the local file provider by default (files land in `apps/backend/static`). For production set the `S3_*` variables (see `.env.template`).
 - Run the catalog seeder (after `db:migrate` and the starter's initial data seed). It creates: BDT as the default currency, a Bangladesh region and tax region; the seven sticker-type categories plus a "Ready-made stickers" category with Animals, Nature, Space, Food and drink, Fun; tags; one custom product per type (handle equal to the category handle, `metadata.custom_sticker = true`, placeholder price of 1 BDT because the real price is computed at add-to-cart time); eight ready-made products with a Size option and tags; the global pricing rule; the global shape, cut, finish and backing options; and the category option overrides (holographic and glitter are gloss only, clear has no split-back). Re-running skips what exists. It does not create shipping options for Bangladesh (add a service zone and shipping options in Admin) or product images.
 - Change choices per kind with `PUT /admin/sticker-options` (global, or with `category_id`; an empty list removes an override). Set the global rule with `PUT /admin/sticker-pricing`; override a category with the same call plus `category_id`; remove an override with `DELETE /admin/sticker-pricing/:id`. Add the `bn` and `en` locales under Store settings (codes exactly `bn` and `en`, because the URL language is sent as the locale).
 - Notification providers for email and SMS are not wired. The subscriber logs a warning when no provider exists for a channel.

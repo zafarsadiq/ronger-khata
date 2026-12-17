@@ -13,6 +13,11 @@ const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
  */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: {
+    serverActions: {
+      bodySizeLimit: `${Number(process.env.STICKER_UPLOAD_MAX_MB ?? 50) + 1}mb`,
+    },
+  },
   async headers() {
     return [
       {

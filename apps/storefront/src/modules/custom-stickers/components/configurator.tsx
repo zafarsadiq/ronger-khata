@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 import LoginModal from "./login-modal"
 import type { SocialProvider } from "@lib/util/social-providers"
 import {
-  getArtworkUploadUrl,
   getPricing,
   getQuantityPrices,
   OptionKind,
@@ -14,6 +13,7 @@ import {
   quoteSticker,
   StickerCatalog,
   submitCustomSticker,
+  uploadArtwork,
 } from "@lib/data/custom-stickers"
 import {
   AppLocale,
@@ -241,24 +241,12 @@ export default function Configurator({
 
     startTransition(async () => {
       setError("")
-      const up = await getArtworkUploadUrl({
-        filename: file.name,
-        mime_type: file.type,
-        size: file.size,
-      })
+      const form = new FormData()
+      form.append("file", file)
+      const up = await uploadArtwork(form)
 
       if (!up.ok) {
         return setError(errorText(dict, up.code))
-      }
-
-      const put = await fetch(up.url, {
-        method: "PUT",
-        headers: { "Content-Type": file.type },
-        body: file,
-      }).catch(() => null)
-
-      if (!put?.ok) {
-        return setError(errorText(dict, "UPLOAD_FAILED"))
       }
 
       const res = await submitCustomSticker({

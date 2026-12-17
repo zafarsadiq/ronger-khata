@@ -63,7 +63,6 @@ export const bn: Dictionary = {
   "error.FILE_REJECTED": "ফাইল ধরন বা সাইজ গ্রহণযোগ্য নয়।",
   "error.NEED_FILE": "আগে আর্টওয়ার্ক আপলোড করুন।",
   "error.LOGIN_REQUIRED": "চালিয়ে যেতে সাইন ইন করুন।",
-  "error.UPLOAD_FAILED": "আপলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন।",
   "error.GENERIC": "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",
   "status.awaiting_proof": "প্রুফের অপেক্ষায়",
   "status.proof_ready": "প্রুফ দেখুন",

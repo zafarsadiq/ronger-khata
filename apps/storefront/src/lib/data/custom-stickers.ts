@@ -100,23 +100,30 @@ export async function getPricing(
     .catch(() => null)
 }
 
-export async function getArtworkUploadUrl(input: {
-  filename: string
-  mime_type: string
-  size: number
-}): Promise<{ ok: true; url: string; key: string } | { ok: false; code: string }> {
+export async function uploadArtwork(
+  form: FormData
+): Promise<{ ok: true; key: string } | { ok: false; code: string }> {
   const headers = await getAuthHeaders()
 
   if (!("authorization" in headers)) {
     return { ok: false, code: "LOGIN_REQUIRED" }
   }
 
+  const file = form.get("file")
+
+  if (!file || typeof file === "string") {
+    return { ok: false, code: "NEED_FILE" }
+  }
+
+  const body = new FormData()
+  body.append("file", file, file.name)
+
   return sdk.client
-    .fetch<{ upload: { url: string; key: string } }>(
-      "/store/custom-stickers/upload-url",
-      { method: "POST", body: input, headers }
+    .fetch<{ upload: { key: string } }>(
+      "/store/custom-stickers/artwork",
+      { method: "POST", body, headers: { ...headers, "content-type": null } }
     )
-    .then(({ upload }) => ({ ok: true as const, ...upload }))
+    .then(({ upload }) => ({ ok: true as const, key: upload.key }))
     .catch((e) => ({ ok: false as const, code: codeOf(e) }))
 }
 

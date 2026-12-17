@@ -61,7 +61,6 @@ export const en = {
   "error.FILE_REJECTED": "This file type or size isn’t accepted.",
   "error.NEED_FILE": "Upload your artwork first.",
   "error.LOGIN_REQUIRED": "Sign in to continue.",
-  "error.UPLOAD_FAILED": "The upload failed. Try again.",
   "error.GENERIC": "Something went wrong. Try again.",
   "status.awaiting_proof": "Awaiting proof",
   "status.proof_ready": "Proof ready",

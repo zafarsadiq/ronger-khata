@@ -17,13 +17,6 @@ export const PostQuantityPrices = z.object({
 })
 export type PostQuantityPricesType = z.infer<typeof PostQuantityPrices>
 
-export const PostUploadUrl = z.object({
-  filename: z.string().min(1).max(200),
-  mime_type: z.string().min(1),
-  size: z.number().int().positive(),
-})
-export type PostUploadUrlType = z.infer<typeof PostUploadUrl>
-
 export const PostCartItem = z.object({
   cart_id: z.string().min(1),
   variant_id: z.string().min(1),
