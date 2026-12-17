@@ -18,6 +18,8 @@ const PICKUP_OPTION_OFF = "__PICKUP_OFF"
 type ShippingProps = {
   cart: HttpTypes.StoreCart
   availableShippingMethods: HttpTypes.StoreCartShippingOption[] | null
+  nextStep?: "payment" | "review"
+  continueLabel?: string
 }
 
 function formatAddress(address: HttpTypes.StoreCartAddress) {
@@ -49,6 +51,8 @@ function formatAddress(address: HttpTypes.StoreCartAddress) {
 const Shipping: React.FC<ShippingProps> = ({
   cart,
   availableShippingMethods,
+  nextStep = "payment",
+  continueLabel = "Continue to payment",
 }) => {
   const [isLoading, setIsLoading] = useState(false)
   const [isLoadingPrices, setIsLoadingPrices] = useState(true)
@@ -114,7 +118,7 @@ const Shipping: React.FC<ShippingProps> = ({
   }
 
   const handleSubmit = () => {
-    router.push(pathname + "?step=payment", { scroll: false })
+    router.push(pathname + "?step=" + nextStep, { scroll: false })
   }
 
   const handleSetShippingMethod = async (
@@ -379,7 +383,7 @@ const Shipping: React.FC<ShippingProps> = ({
               disabled={!cart.shipping_methods?.[0]}
               data-testid="submit-delivery-option-button"
             >
-              Continue to payment
+              {continueLabel}
             </Button>
           </div>
         </>

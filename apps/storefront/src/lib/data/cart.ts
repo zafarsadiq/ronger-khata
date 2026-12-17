@@ -279,7 +279,7 @@ export async function applyPromotions(codes: string[]) {
     .catch(medusaError)
 }
 
-export async function applyGiftCard(code: string) {
+export async function applyGiftCard(_code: string) {
   //   const cartId = getCartId()
   //   if (!cartId) return "No cartId cookie found"
   //   try {
@@ -291,7 +291,7 @@ export async function applyGiftCard(code: string) {
   //   }
 }
 
-export async function removeDiscount(code: string) {
+export async function removeDiscount(_code: string) {
   // const cartId = getCartId()
   // if (!cartId) return "No cartId cookie found"
   // try {
@@ -303,8 +303,8 @@ export async function removeDiscount(code: string) {
 }
 
 export async function removeGiftCard(
-  codeToRemove: string,
-  giftCards: any[]
+  _codeToRemove: string,
+  _giftCards: { code: string }[]
   // giftCards: GiftCard[]
 ) {
   //   const cartId = getCartId()
@@ -329,8 +329,8 @@ export async function submitPromotionForm(
   const code = formData.get("code") as string
   try {
     await applyPromotions([code])
-  } catch (e: any) {
-    return e.message
+  } catch (e) {
+    return (e as Error).message
   }
 }
 
@@ -345,7 +345,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
       throw new Error("No existing cart found when setting addresses")
     }
 
-    const data = {
+    const data: Record<string, unknown> = {
       shipping_address: {
         first_name: formData.get("shipping_address.first_name"),
         last_name: formData.get("shipping_address.last_name"),
@@ -359,7 +359,7 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         phone: formData.get("shipping_address.phone"),
       },
       email: formData.get("email"),
-    } as any
+    }
 
     const sameAsBilling = formData.get("same_as_billing")
     if (sameAsBilling === "on") data.billing_address = data.shipping_address
@@ -377,9 +377,9 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         province: formData.get("billing_address.province"),
         phone: formData.get("billing_address.phone"),
       }
-    await updateCart(data)
-  } catch (e: any) {
-    return e.message
+    await updateCart(data as HttpTypes.StoreUpdateCart)
+  } catch (e) {
+    return (e as Error).message
   }
 
   redirect(`/${await getAppLocale()}/checkout?step=delivery`)
@@ -419,6 +419,65 @@ export async function placeOrder(cartId?: string) {
   }
 
   return cartRes.cart
+}
+
+/**
+ * Places a Custom Order (any cart containing a Custom Sticker) without payment.
+ * The order is created in Awaiting Proof, or Awaiting Payment when every custom
+ * item's latest proof is already approved.
+ *
+ * Returns `{ ok: false, code }` with the raw backend error code intact so the
+ * UI can translate it with `errorText`; on success it redirects to the order
+ * confirmation page.
+ */
+export async function placeCustomOrder(
+  cartId?: string
+): Promise<{ ok: false; code: string }> {
+  const id = cartId || (await getCartId())
+
+  if (!id) {
+    return { ok: false, code: "CART_NOT_FOUND" }
+  }
+
+  const headers = await getAuthHeaders()
+
+  if (!("authorization" in headers)) {
+    return { ok: false, code: "LOGIN_REQUIRED" }
+  }
+
+  let orderId: string
+
+  try {
+    const res = await sdk.client.fetch<{
+      type?: string
+      order?: { id?: string }
+    }>("/store/custom-stickers/complete-cart", {
+      method: "POST",
+      body: { cart_id: id },
+      headers,
+    })
+
+    if (res?.type !== "order" || !res.order?.id) {
+      return { ok: false, code: "GENERIC" }
+    }
+
+    orderId = res.order.id
+  } catch (e) {
+    return { ok: false, code: (e as Error)?.message || "GENERIC" }
+  }
+
+  const cartCacheTag = await getCacheTag("carts")
+  if (cartCacheTag) {
+    revalidateTag(cartCacheTag, { expire: 0 })
+  }
+
+  const orderCacheTag = await getCacheTag("orders")
+  if (orderCacheTag) {
+    revalidateTag(orderCacheTag, { expire: 0 })
+  }
+
+  removeCartId()
+  redirect(`/${await getAppLocale()}/order/${orderId}/confirmed`)
 }
 
 export async function listCartOptions() {
