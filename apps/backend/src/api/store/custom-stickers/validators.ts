@@ -17,6 +17,11 @@ export const PostQuantityPrices = z.object({
 })
 export type PostQuantityPricesType = z.infer<typeof PostQuantityPrices>
 
+export const PostCompleteCustomCart = z.object({
+  cart_id: z.string().min(1),
+})
+export type PostCompleteCustomCartType = z.infer<typeof PostCompleteCustomCart>
+
 export const PostCartItem = z.object({
   cart_id: z.string().min(1),
   variant_id: z.string().min(1),

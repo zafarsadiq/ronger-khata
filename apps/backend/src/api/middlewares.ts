@@ -1,15 +1,23 @@
 import {
+  allowFields,
   authenticate,
   configureStoreSearch,
   defineMiddlewares,
   validateAndTransformBody,
+  type MedusaRequest,
+  type MedusaResponse,
 } from "@medusajs/framework/http"
-import { MedusaError } from "@medusajs/framework/utils"
+import {
+  ContainerRegistrationKeys,
+  MedusaError,
+} from "@medusajs/framework/utils"
 import type { NextFunction, Request, Response } from "express"
 import multer from "multer"
+import { CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT } from "../lib/custom-order"
 import { getUploadRules } from "../lib/sticker-config"
 import {
   PostCartItem,
+  PostCompleteCustomCart,
   PostQuantityPrices,
   PostQuote,
 } from "./store/custom-stickers/validators"
@@ -39,6 +47,44 @@ const uploadSingleFile = (req: Request, res: Response, next: NextFunction) => {
 
     next()
   })
+}
+
+// Paid checkout must never complete a cart containing a Custom Sticker: the
+// rejection happens before payment validation so the client gets the stable
+// error code even when no payment session exists.
+const rejectCustomCartCheckout = async (
+  req: MedusaRequest,
+  _res: MedusaResponse,
+  next: NextFunction
+) => {
+  try {
+    const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+    const { data } = await query.graph({
+      entity: "cart",
+      fields: ["id", "items.id", "items.metadata"],
+      filters: { id: req.params.id },
+    })
+    const cart = data[0]
+
+    if (
+      cart?.items?.some(
+        (item: { metadata?: Record<string, unknown> | null } | null) =>
+          item?.metadata?.custom
+      )
+    ) {
+      next(
+        new MedusaError(
+          MedusaError.Types.NOT_ALLOWED,
+          CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT
+        )
+      )
+      return
+    }
+
+    next()
+  } catch (error) {
+    next(error)
+  }
 }
 
 // The product index declares filterable `status` and `sales_channel_ids`, so
@@ -77,6 +123,29 @@ export default defineMiddlewares({
       method: ["POST"],
       matcher: "/store/custom-stickers/cart-items",
       middlewares: [customerAuth, validateAndTransformBody(PostCartItem)],
+    },
+    {
+      method: ["POST"],
+      matcher: "/store/custom-stickers/complete-cart",
+      middlewares: [
+        customerAuth,
+        validateAndTransformBody(PostCompleteCustomCart),
+      ],
+    },
+    {
+      method: ["POST"],
+      matcher: "/store/carts/:id/complete",
+      middlewares: [rejectCustomCartCheckout],
+    },
+    // Order metadata carries the custom order state. allowFields must be a
+    // global middleware so it runs before query validation.
+    {
+      matcher: "/store/orders",
+      middlewares: [allowFields("metadata")],
+    },
+    {
+      matcher: "/store/orders/:id",
+      middlewares: [allowFields("metadata")],
     },
     {
       method: ["GET"],
