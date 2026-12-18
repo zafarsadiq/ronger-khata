@@ -203,13 +203,18 @@ export const completeCustomCartWorkflow = createWorkflow(
     ).then(() => {
       emitEventStep({
         eventName: ORDER_CUSTOM_STATUS_CHANGED_EVENT,
-        data: transform({ order, context }, ({ order, context }) => ({
-          id: order?.id,
-          order_id: order?.id,
-          state: context.custom_order_state,
-          custom_order_state: context.custom_order_state,
-          previous_state: null,
-        })),
+        data: transform(
+          { order, context, cart: cartData.data },
+          ({ order, context, cart }) => ({
+            id: order?.id,
+            order_id: order?.id,
+            customer_id: cart?.customer?.id ?? cart?.customer_id ?? null,
+            state: context.custom_order_state,
+            custom_order_state: context.custom_order_state,
+            previous_state: null,
+            proof_id: null,
+          })
+        ),
       }).config({ name: "emit-order-custom-status-changed" })
     })
 

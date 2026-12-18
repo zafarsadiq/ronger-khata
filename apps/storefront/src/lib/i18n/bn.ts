@@ -61,6 +61,8 @@ export const bn: Dictionary = {
   "error.BAD_SIZE": "অনুমোদিত সীমার মধ্যে সাইজ বেছে নিন।",
   "error.BAD_QUANTITY": "পরিমাণ কমপক্ষে 1 দিন।",
   "error.FILE_REJECTED": "ফাইল ধরন বা সাইজ গ্রহণযোগ্য নয়।",
+  "error.PROOF_UPLOAD_BLOCKED_ORDER_PAID":
+    "এই অর্ডারটি ইতিমধ্যে পরিশোধিত, তাই প্রুফ আর পরিবর্তন করা যাবে না।",
   "error.NEED_FILE": "আগে আর্টওয়ার্ক আপলোড করুন।",
   "error.LOGIN_REQUIRED": "চালিয়ে যেতে সাইন ইন করুন।",
   "error.GENERIC": "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",

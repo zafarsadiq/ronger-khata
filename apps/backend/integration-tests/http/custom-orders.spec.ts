@@ -1,4 +1,4 @@
-import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { medusaIntegrationTestRunner, TestEventUtils } from "@medusajs/test-utils"
 import {
   ContainerRegistrationKeys,
   Modules,
@@ -22,6 +22,7 @@ import {
   CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT,
   CUSTOM_ORDER_STATE_METADATA_KEY,
   ORDER_CUSTOM_STATUS_CHANGED_EVENT,
+  PROOF_UPLOAD_BLOCKED_ORDER_PAID,
 } from "../../src/lib/custom-order"
 import { STICKER_MODULE } from "../../src/modules/sticker"
 import StickerModuleService from "../../src/modules/sticker/service"
@@ -41,6 +42,7 @@ type Fixtures = {
   readyVariantId: string
   customerId: string
   customerEmail: string
+  customerPhone: string
   customerPassword: string
   customerToken: string
   adminId: string
@@ -264,6 +266,7 @@ medusaIntegrationTestRunner({
       })
 
       const customerEmail = "customer@test.com"
+      const customerPhone = "+8801700000000"
       const customerPassword = "customerpass"
       const customerAuth = await authService.register("emailpass", {
         url: "/auth/customer/emailpass/register",
@@ -280,8 +283,10 @@ medusaIntegrationTestRunner({
           authIdentityId: customerAuth.authIdentity!.id,
           customerData: {
             email: customerEmail,
+            phone: customerPhone,
             first_name: "Test",
             last_name: "Customer",
+            metadata: { locale: "en" },
           },
         },
       })
@@ -326,6 +331,7 @@ medusaIntegrationTestRunner({
         readyVariantId: readyProduct.variants[0].id,
         customerId: customer.id,
         customerEmail,
+        customerPhone,
         customerPassword,
         customerToken: customerLogin.token,
         adminId: admin.id,
@@ -399,6 +405,78 @@ medusaIntegrationTestRunner({
       )
 
       return res.data as { proof_request_id: string; quote: any }
+    }
+
+    async function uploadProofFile() {
+      const { result } = await uploadFileWorkflow(f.container).run({
+        input: {
+          scope: "proof",
+          owner_id: f.adminId,
+          filename: "proof.png",
+          mime_type: "image/png",
+          size: 5,
+          content: Buffer.from("proof").toString("base64"),
+        },
+      })
+
+      return result.key as string
+    }
+
+    async function uploadProofVersion(proofRequestId: string) {
+      const fileKey = await uploadProofFile()
+      const { result } = await uploadProofWorkflow(f.container).run({
+        input: {
+          proof_request_id: proofRequestId,
+          file_key: fileKey,
+          staff_id: f.adminId,
+        },
+      })
+
+      return result as {
+        id: string
+        version: number
+        proof_request_id: string
+      }
+    }
+
+    async function approveProof(proofId: string) {
+      return api.post(
+        `/store/proofs/${proofId}/approve`,
+        {},
+        authHeaders(f.customerToken)
+      )
+    }
+
+    async function completeCustomCart(cartId: string) {
+      return api.post(
+        "/store/custom-stickers/complete-cart",
+        { cart_id: cartId },
+        authHeaders(f.customerToken)
+      )
+    }
+
+    async function getOrderState(orderId: string) {
+      const res = await api.get(
+        `/store/orders/${orderId}`,
+        storeHeaders(f.customerToken)
+      )
+
+      return res.data.order.metadata?.[CUSTOM_ORDER_STATE_METADATA_KEY]
+    }
+
+    function waitForStatusChanged() {
+      const eventBus = f.container.resolve(Modules.EVENT_BUS)
+
+      return new Promise<any>((resolve) => {
+        const listener = (event: any) => {
+          eventBus.eventEmitter_.removeListener(
+            ORDER_CUSTOM_STATUS_CHANGED_EVENT,
+            listener
+          )
+          resolve(event)
+        }
+        eventBus.eventEmitter_.on(ORDER_CUSTOM_STATUS_CHANGED_EVENT, listener)
+      })
     }
 
     it("completes a ready-made-only cart through the standard paid checkout unchanged", async () => {
@@ -594,6 +672,381 @@ medusaIntegrationTestRunner({
 
       expect(res.status).toBe(400)
       expect(res.data.message).toBe(CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT)
+    })
+
+    it("moves the linked order to awaiting_payment when the last custom item's proof is approved", async () => {
+      const cart = await createCart()
+      await addShipping(cart.id)
+      const first = await addCustomItem(cart.id)
+      const second = await addCustomItem(cart.id)
+
+      const placed = await completeCustomCart(cart.id)
+      expect(placed.status).toBe(200)
+      const order = placed.data.order
+      expect(order.metadata[CUSTOM_ORDER_STATE_METADATA_KEY]).toBe(
+        "awaiting_proof"
+      )
+
+      const firstProof = await uploadProofVersion(first.proof_request_id)
+      const secondProof = await uploadProofVersion(second.proof_request_id)
+      const stickerService: StickerModuleService = f.container.resolve(
+        STICKER_MODULE
+      )
+
+      // Approving one of several custom items leaves the order in awaiting_proof.
+      const approveFirst = await approveProof(firstProof.id)
+      expect(approveFirst.status).toBe(200)
+      expect(await getOrderState(order.id)).toBe("awaiting_proof")
+      expect(
+        await stickerService.listAuditLogs({
+          entity: "order",
+          entity_id: order.id,
+        })
+      ).toHaveLength(0)
+
+      // Approving the last outstanding item moves the order and emits the event.
+      const eventPromise = waitForStatusChanged()
+      const approveSecond = await approveProof(secondProof.id)
+      expect(approveSecond.status).toBe(200)
+      expect(await getOrderState(order.id)).toBe("awaiting_payment")
+
+      const event = await eventPromise
+      expect(event.data).toMatchObject({
+        id: order.id,
+        order_id: order.id,
+        customer_id: f.customerId,
+        state: "awaiting_payment",
+        custom_order_state: "awaiting_payment",
+        previous_state: "awaiting_proof",
+        proof_id: secondProof.id,
+        proof_request_id: second.proof_request_id,
+      })
+
+      const orderAudits = await stickerService.listAuditLogs({
+        entity: "order",
+        entity_id: order.id,
+      })
+      expect(orderAudits).toHaveLength(1)
+      expect(orderAudits[0].action).toBe("status_changed")
+      expect(orderAudits[0].data).toMatchObject({
+        from: "awaiting_proof",
+        to: "awaiting_payment",
+      })
+
+      // Placement audit stays distinct from status changes and payment.
+      const placementAudits = await stickerService.listAuditLogs({
+        entity_id: first.proof_request_id,
+      })
+      expect(placementAudits.some((a) => a.action === "order_placed")).toBe(
+        true
+      )
+      expect(placementAudits.some((a) => a.action === "paid")).toBe(false)
+
+      // Repeat approval keeps the order and does not emit or audit again.
+      const approveAgain = await approveProof(secondProof.id)
+      expect(approveAgain.status).toBe(200)
+      expect(await getOrderState(order.id)).toBe("awaiting_payment")
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      expect(
+        await stickerService.listAuditLogs({
+          entity: "order",
+          entity_id: order.id,
+        })
+      ).toHaveLength(1)
+    })
+
+    it("changes no order when approving a proof while the item is still in a cart", async () => {
+      const cart = await createCart()
+      await addShipping(cart.id)
+      const custom = await addCustomItem(cart.id)
+      const proof = await uploadProofVersion(custom.proof_request_id)
+
+      const approve = await approveProof(proof.id)
+      expect(approve.status).toBe(200)
+
+      const proofsRes = await api.get(
+        "/store/proofs",
+        authHeaders(f.customerToken)
+      )
+      const request = proofsRes.data.proof_requests.find(
+        (pr: any) => pr.id === custom.proof_request_id
+      )
+      expect(request.order_id).toBeNull()
+      expect(request.status).toBe("approved")
+
+      // The order later picks up awaiting_payment at creation.
+      const placed = await completeCustomCart(cart.id)
+      expect(placed.status).toBe(200)
+      expect(placed.data.order.metadata[CUSTOM_ORDER_STATE_METADATA_KEY]).toBe(
+        "awaiting_payment"
+      )
+    })
+
+    it("notifies email and SMS with the order link on approval and not on repeat approval", async () => {
+      const cart = await createCart()
+      await addShipping(cart.id)
+      const custom = await addCustomItem(cart.id)
+      const placed = await completeCustomCart(cart.id)
+      expect(placed.status).toBe(200)
+      const order = placed.data.order
+      const proof = await uploadProofVersion(custom.proof_request_id)
+
+      const eventBus = f.container.resolve(Modules.EVENT_BUS)
+      const subscribersDone = TestEventUtils.waitSubscribersExecution(
+        ORDER_CUSTOM_STATUS_CHANGED_EVENT,
+        eventBus
+      )
+      const approve = await approveProof(proof.id)
+      expect(approve.status).toBe(200)
+      await subscribersDone
+
+      const expectedLink = `${
+        process.env.STOREFRONT_URL ?? "http://localhost:8000"
+      }/account/orders/details/${order.id}`
+      const notificationService = f.container.resolve(Modules.NOTIFICATION) as any
+
+      const emailRows = await notificationService.listNotifications({
+        to: f.customerEmail,
+      })
+      const smsRows = await notificationService.listNotifications({
+        to: f.customerPhone,
+      })
+
+      const email = emailRows.find(
+        (n: any) => n.template === "order-awaiting-payment-en"
+      )
+      const sms = smsRows.find(
+        (n: any) => n.template === "order-awaiting-payment-en"
+      )
+      expect(email).toMatchObject({
+        channel: "email",
+        data: { link: expectedLink, order_id: order.id },
+      })
+      expect(sms).toMatchObject({
+        channel: "sms",
+        data: { link: expectedLink, order_id: order.id },
+      })
+      expect(email.idempotency_key).toContain(order.id)
+      expect(sms.idempotency_key).toContain(order.id)
+
+      // Repeat approval does not resend the notification.
+      const repeat = await approveProof(proof.id)
+      expect(repeat.status).toBe(200)
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      const emailAfter = await notificationService.listNotifications({
+        to: f.customerEmail,
+      })
+      const smsAfter = await notificationService.listNotifications({
+        to: f.customerPhone,
+      })
+      expect(
+        emailAfter.filter(
+          (n: any) => n.template === "order-awaiting-payment-en"
+        )
+      ).toHaveLength(1)
+      expect(
+        smsAfter.filter(
+          (n: any) => n.template === "order-awaiting-payment-en"
+        )
+      ).toHaveLength(1)
+    })
+
+    it("notifies email and SMS when the order is created already in awaiting_payment", async () => {
+      const cart = await createCart()
+      await addShipping(cart.id)
+      const custom = await addCustomItem(cart.id)
+      const proof = await uploadProofVersion(custom.proof_request_id)
+      const approve = await approveProof(proof.id)
+      expect(approve.status).toBe(200)
+
+      const eventBus = f.container.resolve(Modules.EVENT_BUS)
+      const subscribersDone = TestEventUtils.waitSubscribersExecution(
+        ORDER_CUSTOM_STATUS_CHANGED_EVENT,
+        eventBus
+      )
+      const placed = await completeCustomCart(cart.id)
+      await subscribersDone
+      expect(placed.status).toBe(200)
+      const order = placed.data.order
+      expect(order.metadata[CUSTOM_ORDER_STATE_METADATA_KEY]).toBe(
+        "awaiting_payment"
+      )
+
+      const expectedLink = `${
+        process.env.STOREFRONT_URL ?? "http://localhost:8000"
+      }/account/orders/details/${order.id}`
+      const notificationService = f.container.resolve(Modules.NOTIFICATION) as any
+      const emailRows = await notificationService.listNotifications({
+        to: f.customerEmail,
+      })
+      const smsRows = await notificationService.listNotifications({
+        to: f.customerPhone,
+      })
+
+      expect(
+        emailRows.some(
+          (n: any) =>
+            n.channel === "email" &&
+            n.template === "order-awaiting-payment-en" &&
+            n.data?.link === expectedLink
+        )
+      ).toBe(true)
+      expect(
+        smsRows.some(
+          (n: any) =>
+            n.channel === "sms" &&
+            n.template === "order-awaiting-payment-en" &&
+            n.data?.link === expectedLink
+        )
+      ).toBe(true)
+    })
+
+    it("returns an awaiting_payment order to awaiting_proof on a proof revision and invalidates the old approval", async () => {
+      const cart = await createCart()
+      await addShipping(cart.id)
+      const custom = await addCustomItem(cart.id)
+      const placed = await completeCustomCart(cart.id)
+      expect(placed.status).toBe(200)
+      const order = placed.data.order
+      const firstProof = await uploadProofVersion(custom.proof_request_id)
+
+      const approvedEvent = waitForStatusChanged()
+      const approve = await approveProof(firstProof.id)
+      expect(approve.status).toBe(200)
+      await approvedEvent
+      expect(await getOrderState(order.id)).toBe("awaiting_payment")
+
+      const fileKey = await uploadProofFile()
+      const revisedEvent = waitForStatusChanged()
+      const revised = await api.post(
+        `/admin/proofs/${custom.proof_request_id}/versions`,
+        { file_key: fileKey },
+        { headers: { Authorization: `Bearer ${f.adminToken}` } }
+      )
+      expect(revised.status).toBe(201)
+      const secondProof = revised.data.proof
+      expect(secondProof.version).toBe(2)
+
+      expect(await getOrderState(order.id)).toBe("awaiting_proof")
+      const event = await revisedEvent
+      expect(event.data).toMatchObject({
+        id: order.id,
+        order_id: order.id,
+        customer_id: f.customerId,
+        state: "awaiting_proof",
+        custom_order_state: "awaiting_proof",
+        previous_state: "awaiting_payment",
+        proof_id: secondProof.id,
+        proof_request_id: custom.proof_request_id,
+      })
+
+      // The previous approval no longer counts: the old version is superseded.
+      const proofsRes = await api.get(
+        "/store/proofs",
+        authHeaders(f.customerToken)
+      )
+      const request = proofsRes.data.proof_requests.find(
+        (pr: any) => pr.id === custom.proof_request_id
+      )
+      expect(request.status).toBe("proof_ready")
+      const oldVersion = request.proofs.find(
+        (p: any) => p.id === firstProof.id
+      )
+      expect(oldVersion.status).toBe("superseded")
+      expect(oldVersion.is_latest).toBe(false)
+
+      const staleApprove = await api.post(
+        `/store/proofs/${firstProof.id}/approve`,
+        {},
+        { ...authHeaders(f.customerToken), validateStatus: () => true }
+      )
+      expect(staleApprove.status).toBe(409)
+
+      const stickerService: StickerModuleService = f.container.resolve(
+        STICKER_MODULE
+      )
+      const orderAudits = await stickerService.listAuditLogs({
+        entity: "order",
+        entity_id: order.id,
+      })
+      expect(orderAudits).toHaveLength(2)
+      expect(
+        orderAudits.some(
+          (a) => (a.data as Record<string, unknown>)?.to === "awaiting_proof"
+        )
+      ).toBe(true)
+
+      // Approving the new version moves the order back to awaiting_payment.
+      const reapprovedEvent = waitForStatusChanged()
+      const reapprove = await approveProof(secondProof.id)
+      expect(reapprove.status).toBe(200)
+      await reapprovedEvent
+      expect(await getOrderState(order.id)).toBe("awaiting_payment")
+    })
+
+    it("rejects uploading or revising a proof once the order is paid", async () => {
+      const cart = await createCart()
+      await addShipping(cart.id)
+      const custom = await addCustomItem(cart.id)
+      const placed = await completeCustomCart(cart.id)
+      expect(placed.status).toBe(200)
+      const order = placed.data.order
+      const firstProof = await uploadProofVersion(custom.proof_request_id)
+
+      const orderService = f.container.resolve(Modules.ORDER) as any
+      await orderService.updateOrders(order.id, {
+        metadata: {
+          ...(order.metadata ?? {}),
+          [CUSTOM_ORDER_STATE_METADATA_KEY]: "paid",
+        },
+      })
+
+      const fileKey = await uploadProofFile()
+      const revise = await api.post(
+        `/admin/proofs/${custom.proof_request_id}/versions`,
+        { file_key: fileKey },
+        {
+          headers: { Authorization: `Bearer ${f.adminToken}` },
+          validateStatus: () => true,
+        }
+      )
+      expect(revise.status).toBe(400)
+      expect(revise.data.message).toBe(PROOF_UPLOAD_BLOCKED_ORDER_PAID)
+
+      const proofsRes = await api.get(
+        "/store/proofs",
+        authHeaders(f.customerToken)
+      )
+      const request = proofsRes.data.proof_requests.find(
+        (pr: any) => pr.id === custom.proof_request_id
+      )
+      expect(request.proofs).toHaveLength(1)
+      expect(request.proofs[0].id).toBe(firstProof.id)
+
+      // A first proof upload on a paid order is rejected too.
+      const otherCart = await createCart()
+      await addShipping(otherCart.id)
+      const otherCustom = await addCustomItem(otherCart.id)
+      const otherPlaced = await completeCustomCart(otherCart.id)
+      expect(otherPlaced.status).toBe(200)
+      await orderService.updateOrders(otherPlaced.data.order.id, {
+        metadata: {
+          ...(otherPlaced.data.order.metadata ?? {}),
+          [CUSTOM_ORDER_STATE_METADATA_KEY]: "paid",
+        },
+      })
+
+      const firstUpload = await api.post(
+        `/admin/proofs/${otherCustom.proof_request_id}/versions`,
+        { file_key: fileKey },
+        {
+          headers: { Authorization: `Bearer ${f.adminToken}` },
+          validateStatus: () => true,
+        }
+      )
+      expect(firstUpload.status).toBe(400)
+      expect(firstUpload.data.message).toBe(PROOF_UPLOAD_BLOCKED_ORDER_PAID)
+      expect(await getOrderState(otherPlaced.data.order.id)).toBe("paid")
     })
   },
 })
