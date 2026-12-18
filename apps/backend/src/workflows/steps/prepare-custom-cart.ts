@@ -1,6 +1,13 @@
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import { MedusaError } from "@medusajs/framework/utils"
-import { CUSTOM_CART_REQUIRED, PROOF_REQUEST_MISSING, resolveCustomOrderState, CustomOrderState } from "../../lib/custom-order"
+import {
+  CUSTOM_CART_REQUIRED,
+  CustomOrderState,
+  isCustomItem,
+  PROOF_REQUEST_MISSING,
+  resolveCustomOrderState,
+} from "../../lib/custom-order"
+import { latestProofStatusesForRequests } from "../../lib/latest-proof-statuses"
 import { STICKER_MODULE } from "../../modules/sticker"
 import StickerModuleService from "../../modules/sticker/service"
 
@@ -23,9 +30,7 @@ export const prepareCustomCartStep = createStep(
   "prepare-custom-cart",
   async (input: Input, { container }) => {
     const service: StickerModuleService = container.resolve(STICKER_MODULE)
-    const customItems = (input.cart.items ?? []).filter(
-      (item: Record<string, any>) => item?.metadata?.custom === true
-    )
+    const customItems = (input.cart.items ?? []).filter(isCustomItem)
 
     if (!customItems.length) {
       throw new MedusaError(
@@ -54,15 +59,9 @@ export const prepareCustomCartStep = createStep(
       }
     )
 
-    const latestStatuses = await Promise.all(
-      proofRequests.map(async ({ proof_request_id }) => {
-        const [latest] = await service.listProofs({
-          proof_request_id,
-          is_latest: true,
-        })
-
-        return latest?.status ?? null
-      })
+    const latestStatuses = await latestProofStatusesForRequests(
+      service,
+      proofRequests.map((request) => request.proof_request_id)
     )
 
     return new StepResponse<PrepareCustomCartOutput>({

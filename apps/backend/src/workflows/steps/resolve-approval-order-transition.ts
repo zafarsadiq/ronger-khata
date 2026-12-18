@@ -5,6 +5,7 @@ import {
   readCustomOrderState,
   shouldEnterAwaitingPayment,
 } from "../../lib/custom-order"
+import { latestProofStatusesForRequests } from "../../lib/latest-proof-statuses"
 import { STICKER_MODULE } from "../../modules/sticker"
 import StickerModuleService from "../../modules/sticker/service"
 
@@ -71,15 +72,9 @@ export const resolveApprovalOrderTransitionStep = createStep(
       }
     }
 
-    const latestProofStatuses = await Promise.all(
-      [...proofRequestIds].map(async (requestId) => {
-        const [latest] = await service.listProofs({
-          proof_request_id: requestId,
-          is_latest: true,
-        })
-
-        return latest?.status ?? null
-      })
+    const latestProofStatuses = await latestProofStatusesForRequests(
+      service,
+      proofRequestIds
     )
 
     if (

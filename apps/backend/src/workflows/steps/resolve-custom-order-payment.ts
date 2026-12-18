@@ -5,9 +5,12 @@ import {
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import {
   customOrderPaymentRejection,
+  isCustomItem,
   ORDER_NOT_FOUND,
   readCustomOrderState,
+  resolveCustomOrderState,
 } from "../../lib/custom-order"
+import { latestProofStatusesForRequests } from "../../lib/latest-proof-statuses"
 import { STICKER_MODULE } from "../../modules/sticker"
 import StickerModuleService from "../../modules/sticker/service"
 
@@ -79,9 +82,10 @@ export const resolveCustomOrderPaymentStep = createStep(
     }
 
     const state = readCustomOrderState(order.metadata)
+    const customItems = (order.items ?? []).filter(isCustomItem)
     const proofRequestIds = new Set<string>()
 
-    for (const item of order.items ?? []) {
+    for (const item of customItems) {
       const requestId = item?.metadata?.proof_request_id as string | undefined
 
       if (requestId) {
@@ -89,22 +93,15 @@ export const resolveCustomOrderPaymentStep = createStep(
       }
     }
 
-    const latestProofStatuses = await Promise.all(
-      [...proofRequestIds].map(async (requestId) => {
-        const [latest] = await service.listProofs({
-          proof_request_id: requestId,
-          is_latest: true,
-        })
-
-        return latest?.status ?? null
-      })
+    const latestProofStatuses = await latestProofStatusesForRequests(
+      service,
+      proofRequestIds
     )
-    const allProofsApproved =
-      latestProofStatuses.length > 0 &&
-      latestProofStatuses.every((status) => status === "approved")
     const rejection = customOrderPaymentRejection({
       state,
-      allProofsApproved,
+      hasCustomItems: customItems.length > 0,
+      allProofsApproved:
+        resolveCustomOrderState(latestProofStatuses) === "awaiting_payment",
     })
 
     if (rejection) {

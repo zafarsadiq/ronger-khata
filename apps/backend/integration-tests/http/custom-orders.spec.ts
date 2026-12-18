@@ -491,7 +491,7 @@ medusaIntegrationTestRunner({
 
       return new Promise<any>((resolve) => {
         const listener = (event: any) => {
-          if ((event?.data?.custom_order_state ?? event?.data?.state) !== state) {
+          if (event?.data?.custom_order_state !== state) {
             return
           }
           eventBus.eventEmitter_.removeListener(
@@ -698,7 +698,14 @@ medusaIntegrationTestRunner({
       )
 
       const event = await statusChanged
-      expect(event.data.order_id).toBe(order.id)
+      expect(event.data).toEqual({
+        order_id: order.id,
+        customer_id: f.customerId,
+        custom_order_state: "awaiting_payment",
+        previous_state: null,
+        proof_id: null,
+        proof_request_id: null,
+      })
     })
 
     it("rejects completing a custom cart through the standard paid complete-cart path", async () => {
@@ -715,6 +722,134 @@ medusaIntegrationTestRunner({
 
       expect(res.status).toBe(400)
       expect(res.data.message).toBe(CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT)
+    })
+
+    it("sets the initial custom state for a custom order placed outside the deferred checkout flow", async () => {
+      const orderService = f.container.resolve(Modules.ORDER) as any
+      const eventBus = f.container.resolve(Modules.EVENT_BUS)
+      const stickerService: StickerModuleService = f.container.resolve(
+        STICKER_MODULE
+      )
+
+      async function emitPlaced(orderId: string) {
+        const subscribersDone = TestEventUtils.waitSubscribersExecution(
+          "order.placed",
+          eventBus
+        )
+        await eventBus.emit({ name: "order.placed", data: { id: orderId } })
+        await subscribersDone
+      }
+
+      async function placeRawOrder(
+        items: Array<Record<string, unknown>>,
+        metadata: Record<string, unknown>
+      ) {
+        const created = await orderService.createOrders({
+          region_id: f.regionId,
+          customer_id: f.customerId,
+          currency_code: "usd",
+          email: f.customerEmail,
+          status: "pending",
+          items,
+          metadata,
+        })
+        return Array.isArray(created) ? created[0] : created
+      }
+
+      // Custom order with an unapproved proof -> awaiting_proof.
+      const cart = await createCart()
+      await addShipping(cart.id)
+      const custom = await addCustomItem(cart.id)
+      const customOrder = await placeRawOrder(
+        [
+          {
+            title: "Printed vinyl",
+            quantity: 2,
+            unit_price: 10,
+            metadata: {
+              custom: true,
+              proof_request_id: custom.proof_request_id,
+            },
+          },
+        ],
+        {}
+      )
+      await emitPlaced(customOrder.id)
+
+      expect(await getOrderState(customOrder.id)).toBe("awaiting_proof")
+      const [linked] = await stickerService.listProofRequests({
+        id: custom.proof_request_id,
+      })
+      expect(linked.order_id).toBe(customOrder.id)
+      const placedAudits = await stickerService.listAuditLogs({
+        entity_id: custom.proof_request_id,
+      })
+      expect(
+        placedAudits.find((a) => a.action === "order_placed")?.data
+      ).toMatchObject({
+        order_id: customOrder.id,
+        custom_order_state: "awaiting_proof",
+      })
+
+      // Custom order whose latest proof is already approved -> awaiting_payment.
+      const approvedCart = await createCart()
+      await addShipping(approvedCart.id)
+      const approvedCustom = await addCustomItem(approvedCart.id)
+      const approvedProof = await uploadProofVersion(
+        approvedCustom.proof_request_id
+      )
+      expect((await approveProof(approvedProof.id)).status).toBe(200)
+      const payableOrder = await placeRawOrder(
+        [
+          {
+            title: "Printed vinyl",
+            quantity: 2,
+            unit_price: 10,
+            metadata: {
+              custom: true,
+              proof_request_id: approvedCustom.proof_request_id,
+            },
+          },
+        ],
+        {}
+      )
+      await emitPlaced(payableOrder.id)
+      expect(await getOrderState(payableOrder.id)).toBe("awaiting_payment")
+
+      // An existing state is never overwritten by the safety net.
+      const existingStateOrder = await placeRawOrder(
+        [
+          {
+            title: "Printed vinyl",
+            quantity: 2,
+            unit_price: 10,
+            metadata: {
+              custom: true,
+              proof_request_id: approvedCustom.proof_request_id,
+            },
+          },
+        ],
+        { [CUSTOM_ORDER_STATE_METADATA_KEY]: "awaiting_proof" }
+      )
+      await emitPlaced(existingStateOrder.id)
+      expect(await getOrderState(existingStateOrder.id)).toBe(
+        "awaiting_proof"
+      )
+
+      // Ready-made orders stay stateless.
+      const readyOrder = await placeRawOrder(
+        [
+          {
+            title: "Cat sticker",
+            quantity: 1,
+            unit_price: 10,
+            metadata: {},
+          },
+        ],
+        {}
+      )
+      await emitPlaced(readyOrder.id)
+      expect(await getOrderState(readyOrder.id)).toBeUndefined()
     })
 
     it("moves the linked order to awaiting_payment when the last custom item's proof is approved", async () => {
@@ -754,11 +889,9 @@ medusaIntegrationTestRunner({
       expect(await getOrderState(order.id)).toBe("awaiting_payment")
 
       const event = await eventPromise
-      expect(event.data).toMatchObject({
-        id: order.id,
+      expect(event.data).toEqual({
         order_id: order.id,
         customer_id: f.customerId,
-        state: "awaiting_payment",
         custom_order_state: "awaiting_payment",
         previous_state: "awaiting_proof",
         proof_id: secondProof.id,
@@ -972,11 +1105,9 @@ medusaIntegrationTestRunner({
 
       expect(await getOrderState(order.id)).toBe("awaiting_proof")
       const event = await revisedEvent
-      expect(event.data).toMatchObject({
-        id: order.id,
+      expect(event.data).toEqual({
         order_id: order.id,
         customer_id: f.customerId,
-        state: "awaiting_proof",
         custom_order_state: "awaiting_proof",
         previous_state: "awaiting_payment",
         proof_id: secondProof.id,
@@ -1168,11 +1299,9 @@ medusaIntegrationTestRunner({
       expect(payRes.data.order.payment_status).toBe("captured")
 
       const event = await paidEvent
-      expect(event.data).toMatchObject({
-        id: order.id,
+      expect(event.data).toEqual({
         order_id: order.id,
         customer_id: f.customerId,
-        state: "paid",
         custom_order_state: "paid",
         previous_state: "awaiting_payment",
         proof_id: null,
@@ -1277,7 +1406,7 @@ medusaIntegrationTestRunner({
       expect(orderAudits.filter((a) => a.action === "paid")).toHaveLength(1)
     })
 
-    it("rejects paying outside awaiting_payment and once the order is paid", async () => {
+    it("rejects paying an awaiting_proof order before its proof is approved", async () => {
       const cart = await createCart()
       await addShipping(cart.id)
       await addCustomItem(cart.id)
@@ -1295,6 +1424,47 @@ medusaIntegrationTestRunner({
           { provider_id: "pp_system_default" },
         ],
         [`/store/custom-orders/${awaitingProofOrder.id}/pay`, {}],
+      ] as Array<[string, Record<string, unknown>]>) {
+        const res = await api.post(path, body, {
+          ...authHeaders(f.customerToken),
+          validateStatus: () => true,
+        })
+        expect(res.status).toBe(400)
+        expect(res.data.message).toBe(PROOFS_NOT_APPROVED)
+      }
+    })
+
+    it("rejects paying a paid order or a ready-made order with ORDER_NOT_AWAITING_PAYMENT", async () => {
+      const readyCart = await createCart([
+        { variant_id: f.readyVariantId, quantity: 1 },
+      ])
+      await addShipping(readyCart.id)
+
+      const { data: readyCollection } = await api.post(
+        "/store/payment-collections",
+        { cart_id: readyCart.id },
+        storeHeaders(f.customerToken)
+      )
+      await api.post(
+        `/store/payment-collections/${readyCollection.payment_collection.id}/payment-sessions`,
+        { provider_id: "pp_system_default" },
+        storeHeaders(f.customerToken)
+      )
+      const readyOrderRes = await api.post(
+        `/store/carts/${readyCart.id}/complete`,
+        {},
+        storeHeaders(f.customerToken)
+      )
+      expect(readyOrderRes.status).toBe(200)
+      const readyOrder = readyOrderRes.data.order
+
+      for (const [path, body] of [
+        [`/store/custom-orders/${readyOrder.id}/payment-collection`, {}],
+        [
+          `/store/custom-orders/${readyOrder.id}/payment-sessions`,
+          { provider_id: "pp_system_default" },
+        ],
+        [`/store/custom-orders/${readyOrder.id}/pay`, {}],
       ] as Array<[string, Record<string, unknown>]>) {
         const res = await api.post(path, body, {
           ...authHeaders(f.customerToken),

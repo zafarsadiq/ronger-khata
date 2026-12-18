@@ -9,7 +9,10 @@ import {
   when,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
-import { isCapturedPayment } from "../lib/custom-order"
+import {
+  CUSTOM_ORDER_PAYMENT_STATUS,
+  isCapturedPayment,
+} from "../lib/custom-order"
 import { markCustomOrderPaidWorkflow } from "./mark-custom-order-paid"
 import { resolveCustomOrderPaymentStep } from "./steps/resolve-custom-order-payment"
 import { selectCustomOrderPaymentSessionStep } from "./steps/select-payment-session"
@@ -123,7 +126,9 @@ export const payCustomOrderWorkflow = createWorkflow(
         },
         payment_id: payment?.id ?? null,
         payment: payment ?? null,
-        status: payment ? "captured" : "pending_authorization",
+        status: payment
+          ? CUSTOM_ORDER_PAYMENT_STATUS.CAPTURED
+          : CUSTOM_ORDER_PAYMENT_STATUS.PENDING_AUTHORIZATION,
         amount: payment?.amount ?? context.total,
         currency_code:
           payment?.currency_code ?? context.currency_code,

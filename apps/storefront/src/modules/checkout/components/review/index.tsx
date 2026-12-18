@@ -3,7 +3,7 @@
 import { Heading, Text, clx } from "@modules/common/components/ui"
 
 import { Dictionary } from "@lib/i18n"
-import { hasCustomItems } from "@lib/util/custom-cart"
+import { hasCustomItems } from "@lib/util/custom-order"
 import CustomOrderButton from "../custom-order-button"
 import PaymentButton from "../payment-button"
 import { useSearchParams } from "next/navigation"

@@ -13,7 +13,10 @@ import {
 } from "@medusajs/framework/utils"
 import type { NextFunction, Request, Response } from "express"
 import multer from "multer"
-import { CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT } from "../lib/custom-order"
+import {
+  CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT,
+  isCustomItem,
+} from "../lib/custom-order"
 import { getUploadRules } from "../lib/sticker-config"
 import {
   PostCartItem,
@@ -71,12 +74,7 @@ const rejectCustomCartCheckout = async (
     })
     const cart = data[0]
 
-    if (
-      cart?.items?.some(
-        (item: { metadata?: Record<string, unknown> | null } | null) =>
-          item?.metadata?.custom
-      )
-    ) {
+    if (cart?.items?.some(isCustomItem)) {
       next(
         new MedusaError(
           MedusaError.Types.NOT_ALLOWED,

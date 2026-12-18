@@ -10,6 +10,10 @@ import {
   submitAdyenOrderPayment,
 } from "@lib/data/order-payment"
 import { AppLocale, Dictionary, errorText, format, intlLocale } from "@lib/i18n"
+import {
+  PAYMENT_STATUS_CAPTURED,
+  PAYMENT_STATUS_PENDING,
+} from "@lib/util/custom-order"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import ErrorMessage from "@modules/checkout/components/error-message"
@@ -246,6 +250,33 @@ const OrderPayment = ({
   )
 }
 
+function handleOrderPaymentResult(
+  res: Awaited<ReturnType<typeof payCustomOrder>>,
+  {
+    dict,
+    setError,
+    onPaid,
+    onPending,
+  }: {
+    dict: Dictionary
+    setError: (error: string | null) => void
+    onPaid: () => void
+    onPending: () => void
+  }
+) {
+  if (!res.ok) {
+    setError(errorText(dict, res.code))
+    return
+  }
+
+  if (res.paid) {
+    onPaid()
+    return
+  }
+
+  onPending()
+}
+
 type OrderPaymentActionProps = {
   order: HttpTypes.StoreOrder
   dict: Dictionary
@@ -278,18 +309,7 @@ const OrderStripeButton = ({
     const res = await payCustomOrder(order.id, session.id)
 
     setSubmitting(false)
-
-    if (!res.ok) {
-      setError(errorText(dict, res.code))
-      return
-    }
-
-    if (res.paid) {
-      onPaid()
-      return
-    }
-
-    onPending()
+    handleOrderPaymentResult(res, { dict, setError, onPaid, onPending })
   }
 
   const handlePayment = async () => {
@@ -396,18 +416,7 @@ const OrderManualButton = ({
     const res = await payCustomOrder(order.id, session.id)
 
     setSubmitting(false)
-
-    if (!res.ok) {
-      setError(errorText(dict, res.code))
-      return
-    }
-
-    if (res.paid) {
-      onPaid()
-      return
-    }
-
-    onPending()
+    handleOrderPaymentResult(res, { dict, setError, onPaid, onPending })
   }
 
   return (
@@ -456,13 +465,13 @@ const OrderAdyenPayment = ({
       }
     }
 
-    if (res.status === "captured") {
+    if (res.status === PAYMENT_STATUS_CAPTURED) {
       onPaid()
       return { type: "completed" }
     }
 
     onPending()
-    return { type: "pending" }
+    return { type: PAYMENT_STATUS_PENDING }
   }
 
   return (
@@ -473,10 +482,11 @@ const OrderAdyenPayment = ({
         currency={String(session.data?.currency ?? order.currency_code)}
         countryCode={order.billing_address?.country_code ?? undefined}
         returnUrlPath={returnUrlPath}
+        notReadyLabel={dict["checkout.placeOrder"]}
         labels={{
-          clientKeyMissing: dict["order.paymentFailed"],
-          loadFailed: dict["order.paymentFailed"],
-          genericError: dict["order.paymentFailed"],
+          clientKeyMissing: dict["payment.adyenClientKeyMissing"],
+          loadFailed: dict["payment.adyenLoadFailed"],
+          genericError: dict["payment.adyenGenericError"],
         }}
         onSubmit={submit}
         onAdditionalDetails={submit}

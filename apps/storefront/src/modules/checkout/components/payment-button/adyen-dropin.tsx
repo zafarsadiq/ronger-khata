@@ -38,11 +38,11 @@ type AdyenDropinProps = {
   /** Path on this origin Adyen returns the shopper to after a redirect. */
   returnUrlPath: string
   notReady?: boolean
-  notReadyLabel?: string
-  labels?: {
-    clientKeyMissing?: string
-    loadFailed?: string
-    genericError?: string
+  notReadyLabel: string
+  labels: {
+    clientKeyMissing: string
+    loadFailed: string
+    genericError: string
   }
   onSubmit: (
     clientData: Record<string, unknown>
@@ -52,13 +52,6 @@ type AdyenDropinProps = {
   ) => Promise<AdyenDropinResult>
   "data-testid"?: string
   errorTestId?: string
-}
-
-const DEFAULT_LABELS = {
-  clientKeyMissing:
-    "Adyen client key is missing. Set the NEXT_PUBLIC_ADYEN_CLIENT_KEY environment variable.",
-  loadFailed: "Could not load the payment methods.",
-  genericError: "Could not process the payment. Please try again.",
 }
 
 // Renders Adyen's Drop-in for a payment session. Used by checkout (cart
@@ -71,8 +64,8 @@ const AdyenDropin = ({
   countryCode,
   returnUrlPath,
   notReady = false,
-  notReadyLabel = "Place order",
-  labels,
+  notReadyLabel,
+  labels: messages,
   onSubmit,
   onAdditionalDetails,
   "data-testid": dataTestId,
@@ -80,7 +73,6 @@ const AdyenDropin = ({
 }: AdyenDropinProps) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const messages = { ...DEFAULT_LABELS, ...labels }
 
   useEffect(() => {
     if (!session || notReady || !clientKey || !containerRef.current) {

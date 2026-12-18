@@ -175,25 +175,33 @@ Ordering and Proof FAQ](https://vinylstatus.com/support/faq).
 
 -   Pre-made sticker products can use the normal cart and checkout
     process.
--   **Checkout must be blocked while the cart contains one or more
-    custom sticker items that have not completed proof approval.**
+-   A cart containing one or more custom sticker items (including a
+    Mixed Cart) still goes through the regular checkout page to collect
+    address and delivery details, but with **no payment option**. Placing
+    the order creates a real **Custom Order** in the **Awaiting Proof**
+    state, or directly in **Awaiting Payment** if every custom item's
+    latest proof is already approved. Payment stays unpaid at placement.
 -   When a customer submits a cart containing custom stickers, the
-    system must initiate the custom proof workflow instead of taking the
-    customer to payment checkout.
+    system initiates the custom proof workflow instead of taking payment
+    at cart checkout. The standard paid checkout path rejects such a cart
+    so payment cannot bypass the proof-first lifecycle.
 -   The uploaded artwork, dimensions, selected options, quantity, and
     calculated price must be retained with the relevant custom order
     item.
--   Once all custom items in the order have an approved proof, the
-    customer can proceed to checkout and pay.
+-   Once every custom item in the order has an approved latest proof,
+    the order moves to **Awaiting Payment** and the customer pays the
+    existing order from the order page. A proof revision before payment
+    returns the order to Awaiting Proof; proof revisions are blocked once
+    the order is paid.
 -   If a cart contains both pre-made and custom items, the mixed-cart
-    behavior must be consistent: the order must not be paid for until
-    the custom proof requirement is satisfied. The pre-made items should
-    remain associated with the same pending order unless a different
-    business rule is agreed.
+    behavior must be consistent: the whole order is placed without
+    payment and must not be paid until every custom item's latest proof
+    is approved. The pre-made items remain associated with the same
+    Custom Order.
 
-The implementation should use a clear order state such as **Awaiting
-Proof**, rather than treating a proof-pending submission as a paid
-order.
+The implementation must use explicit order states — **Awaiting Proof**,
+**Awaiting Payment** and **paid** — rather than treating a proof-pending
+submission as a paid order.
 
 ### 6.2 Customer Proof Review
 
@@ -241,18 +249,23 @@ accessible to administrators for reference.
 ### 6.4 Proof Approval and Payment
 
 -   Display an **Approve Proof** action when a proof is ready for
-    customer review.
--   The customer must explicitly approve the current proof version.
+    customer review, including inline on the order page.
+-   The customer must explicitly approve the latest proof version.
 -   Record the approval against the customer, order, proof version, and
     approval timestamp.
--   After approval, redirect the customer to the checkout page to
-    complete payment.
--   If the proof is revised after feedback, the customer must approve
-    the latest version before checkout is enabled.
+-   Once every custom item's latest proof is approved, the order moves
+    to **Awaiting Payment** and the customer is notified by email and SMS
+    to pay the existing order from the order page. Payment uses the
+    region's enabled payment providers and pays the full order total.
+-   If the proof is revised after feedback before payment, the order
+    returns to **Awaiting Proof** and the customer must approve the
+    latest version before payment is enabled.
+-   Once the order is paid, the proof, feedback and payment actions
+    become read-only and uploading or revising a proof is blocked.
 -   Production must not begin until the proof is approved and the order
     has been paid.
 
-The system must prevent checkout or production from proceeding on the
+The system must prevent payment or production from proceeding on the
 basis of an outdated proof approval.
 
 ### 6.5 Notifications
@@ -282,7 +295,7 @@ Registered customers must have a dashboard where they can:
 -   Read administrator replies.
 -   View proof revision history.
 -   Approve the latest proof.
--   Continue to checkout after proof approval.
+-   Pay the order from the order page after every proof is approved.
 -   View payment and delivery information for completed orders.
 
 The proof-review experience should be straightforward on mobile devices
@@ -305,8 +318,7 @@ complete custom order workflow.
 -   Upload revised proof versions.
 -   View whether the latest proof has been approved.
 -   View the approval timestamp and relevant order status.
--   Identify orders that are ready for checkout, payment, production, or
-    delivery.
+-   Identify orders that are ready for payment, production, or delivery.
 
 ### Product and pricing management
 
@@ -412,8 +424,9 @@ make it easy to start either a pre-made or custom sticker order.
     storefront and customer-facing order workflow.
 
 The custom proof workflow, order item metadata, approval records,
-revision history, and checkout restrictions must be implemented in a way
-that integrates cleanly with Medusa's commerce and order model. Any
+revision history, and order-state and payment restrictions must be
+implemented in a way that integrates cleanly with Medusa's commerce and
+order model. Any
 required Medusa custom modules, workflows, API routes, or data models
 should be identified during technical planning.
 
@@ -442,8 +455,9 @@ The project will be considered functionally complete when:
     inches.
 5.  Custom product prices are calculated from area using the product's
     configured per-square-inch rate.
-6.  A cart containing custom sticker items cannot proceed to payment
-    checkout before proof approval.
+6.  A cart containing custom sticker items is placed as a Custom Order
+    without payment and cannot be paid before every custom item's latest
+    proof is approved.
 7.  The uploaded artwork and configuration are retained against the
     correct custom order item.
 8.  Administrators can access the artwork, upload proofs, reply to
@@ -452,8 +466,8 @@ The project will be considered functionally complete when:
     are ready.
 10. Customers can review proofs, submit change requests, view replies,
     and approve the latest proof from their dashboard.
-11. Approval of the latest proof enables the customer to proceed to
-    checkout.
+11. Approval of every latest proof moves the order to Awaiting Payment
+    and lets the customer pay the existing order from the order page.
 12. Production cannot begin until the latest proof is approved and
     payment is complete.
 13. The storefront and customer workflow work in both Bangla and

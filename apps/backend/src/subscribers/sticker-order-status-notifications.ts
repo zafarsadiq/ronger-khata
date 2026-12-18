@@ -5,20 +5,11 @@ import {
 } from "@medusajs/framework/utils"
 import {
   ORDER_CUSTOM_STATUS_CHANGED_EVENT,
+  OrderCustomStatusChangedPayload,
   readCustomOrderState,
 } from "../lib/custom-order"
 
 const TEMPLATE = "order-awaiting-payment"
-
-type OrderCustomStatusChangedData = {
-  id?: string
-  order_id?: string
-  customer_id?: string | null
-  state?: string | null
-  custom_order_state?: string | null
-  previous_state?: string | null
-  proof_id?: string | null
-}
 
 // Notifies the customer by email and SMS (when providers are configured) once
 // the order enters Awaiting Payment, so they know payment is now due. Repeat
@@ -27,18 +18,14 @@ type OrderCustomStatusChangedData = {
 export default async function stickerOrderStatusNotifications({
   event: { data },
   container,
-}: SubscriberArgs<OrderCustomStatusChangedData>) {
-  const orderId = data.order_id ?? data.id
+}: SubscriberArgs<OrderCustomStatusChangedPayload>) {
+  const orderId = data.order_id
 
   if (!orderId) {
     return
   }
 
-  if ((data.custom_order_state ?? data.state) !== "awaiting_payment") {
-    return
-  }
-
-  if (data.previous_state === "awaiting_payment") {
+  if (data.custom_order_state !== "awaiting_payment") {
     return
   }
 

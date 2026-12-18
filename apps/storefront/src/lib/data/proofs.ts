@@ -1,8 +1,8 @@
 "use server"
 
 import { sdk } from "@lib/config"
-import { revalidatePath, revalidateTag } from "next/cache"
-import { getAuthHeaders, getCacheTag } from "./cookies"
+import { getAuthHeaders } from "./cookies"
+import { revalidateOrderViews } from "./revalidate"
 
 export type ProofVersion = {
   id: string
@@ -65,18 +65,9 @@ export async function listProofRequestsForOrder(
 }
 
 // A proof action can change the order's custom state (Awaiting Proof ->
-// Awaiting Payment), the feedback conversation and the order lists. Clear every
-// view that renders them, including the cached order fetches.
+// Awaiting Payment), the feedback conversation and the order lists.
 async function revalidateProofViews() {
-  revalidatePath("/[lang]/account/proofs", "page")
-  revalidatePath("/[lang]/account/orders", "page")
-  revalidatePath("/[lang]/account/orders/details/[id]", "page")
-  revalidatePath("/[lang]/order/[id]/confirmed", "page")
-
-  const orderCacheTag = await getCacheTag("orders")
-  if (orderCacheTag) {
-    revalidateTag(orderCacheTag, { expire: 0 })
-  }
+  await revalidateOrderViews(["/[lang]/account/proofs"])
 }
 
 export async function sendProofFeedback(

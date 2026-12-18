@@ -18,6 +18,15 @@ export const PROOFS_NOT_APPROVED = "PROOFS_NOT_APPROVED"
 export const PROVIDER_NOT_ENABLED = "PROVIDER_NOT_ENABLED"
 export const PAYMENT_SESSION_NOT_FOUND = "PAYMENT_SESSION_NOT_FOUND"
 
+// Stable payment result statuses returned by the order pay workflow.
+export const CUSTOM_ORDER_PAYMENT_STATUS = {
+  CAPTURED: "captured",
+  PENDING_AUTHORIZATION: "pending_authorization",
+} as const
+
+export type CustomOrderPaymentStatus =
+  (typeof CUSTOM_ORDER_PAYMENT_STATUS)[keyof typeof CUSTOM_ORDER_PAYMENT_STATUS]
+
 export type CustomOrderState = "awaiting_proof" | "awaiting_payment" | "paid"
 
 export type CustomOrderPaymentRejection =
@@ -29,6 +38,50 @@ const CUSTOM_ORDER_STATES: CustomOrderState[] = [
   "awaiting_payment",
   "paid",
 ]
+
+// One predicate for "this line item is a Custom Sticker" across workflows,
+// hooks, middlewares and subscribers. The add-to-cart flow always writes the
+// boolean `custom: true`, so truthy non-boolean values must not diverge
+// between the paid-checkout rejection and the deferred custom checkout.
+export function isCustomItem(
+  item:
+    | {
+        metadata?: Record<string, unknown> | null
+      }
+    | null
+    | undefined
+): boolean {
+  return item?.metadata?.custom === true
+}
+
+// Single payload shape for ORDER_CUSTOM_STATUS_CHANGED_EVENT so subscribers do
+// not need to understand differences between emitters.
+export type OrderCustomStatusChangedPayload = {
+  order_id: string
+  customer_id: string | null
+  custom_order_state: CustomOrderState
+  previous_state: CustomOrderState | null
+  proof_id: string | null
+  proof_request_id: string | null
+}
+
+export function buildOrderCustomStatusChangedPayload(input: {
+  order_id: string
+  customer_id?: string | null
+  custom_order_state: CustomOrderState
+  previous_state?: CustomOrderState | null
+  proof_id?: string | null
+  proof_request_id?: string | null
+}): OrderCustomStatusChangedPayload {
+  return {
+    order_id: input.order_id,
+    customer_id: input.customer_id ?? null,
+    custom_order_state: input.custom_order_state,
+    previous_state: input.previous_state ?? null,
+    proof_id: input.proof_id ?? null,
+    proof_request_id: input.proof_request_id ?? null,
+  }
+}
 
 // Initial state at placement: an order is payable only when every custom
 // item's latest proof is already approved.
@@ -93,18 +146,21 @@ export function proofRevisionOrderEffect(
   return "unchanged"
 }
 
-// Payment is only allowed on an existing order that is in Awaiting Payment and
-// whose every custom item has an approved latest proof.
+// Payment is only allowed on an existing Custom Order whose every custom item
+// has an approved latest proof. A Custom Order whose proofs are not approved is
+// rejected with PROOFS_NOT_APPROVED even while it is still in Awaiting Proof;
+// non-custom or already-paid orders are not awaiting payment.
 export function customOrderPaymentRejection(input: {
   state: CustomOrderState | undefined
+  hasCustomItems: boolean
   allProofsApproved: boolean
 }): CustomOrderPaymentRejection | null {
-  if (input.state !== "awaiting_payment") {
-    return "ORDER_NOT_AWAITING_PAYMENT"
+  if (input.hasCustomItems && !input.allProofsApproved) {
+    return "PROOFS_NOT_APPROVED"
   }
 
-  if (!input.allProofsApproved) {
-    return "PROOFS_NOT_APPROVED"
+  if (input.state !== "awaiting_payment") {
+    return "ORDER_NOT_AWAITING_PAYMENT"
   }
 
   return null

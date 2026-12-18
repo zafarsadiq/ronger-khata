@@ -6,7 +6,7 @@ import CartTotals from "@modules/common/components/cart-totals"
 import Divider from "@modules/common/components/divider"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { hasCustomItems } from "@lib/util/custom-cart"
+import { hasCustomItems } from "@lib/util/custom-order"
 import { HttpTypes } from "@medusajs/types"
 
 type SummaryProps = {
