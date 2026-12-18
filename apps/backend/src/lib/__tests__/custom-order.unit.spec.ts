@@ -1,6 +1,8 @@
 import {
+  buildOrderCustomStatusChangedPayload,
   customOrderPaymentRejection,
   isCapturedPayment,
+  isCustomItem,
   proofRevisionOrderEffect,
   readCustomOrderState,
   resolveCustomOrderState,
@@ -107,39 +109,101 @@ describe("customOrderPaymentRejection", () => {
     expect(
       customOrderPaymentRejection({
         state: "awaiting_payment",
+        hasCustomItems: true,
         allProofsApproved: true,
       })
     ).toBeNull()
   })
 
-  it("rejects payment outside awaiting_payment", () => {
+  it("rejects a custom order whose proofs are not approved with PROOFS_NOT_APPROVED", () => {
+    expect(
+      customOrderPaymentRejection({
+        state: "awaiting_payment",
+        hasCustomItems: true,
+        allProofsApproved: false,
+      })
+    ).toBe("PROOFS_NOT_APPROVED")
     expect(
       customOrderPaymentRejection({
         state: "awaiting_proof",
+        hasCustomItems: true,
+        allProofsApproved: false,
+      })
+    ).toBe("PROOFS_NOT_APPROVED")
+  })
+
+  it("rejects payment outside awaiting_payment once proofs are approved", () => {
+    expect(
+      customOrderPaymentRejection({
+        state: "awaiting_proof",
+        hasCustomItems: true,
         allProofsApproved: true,
       })
     ).toBe("ORDER_NOT_AWAITING_PAYMENT")
     expect(
       customOrderPaymentRejection({
         state: "paid",
-        allProofsApproved: true,
-      })
-    ).toBe("ORDER_NOT_AWAITING_PAYMENT")
-    expect(
-      customOrderPaymentRejection({
-        state: undefined,
+        hasCustomItems: true,
         allProofsApproved: true,
       })
     ).toBe("ORDER_NOT_AWAITING_PAYMENT")
   })
 
-  it("rejects payment in awaiting_payment when a proof is not approved", () => {
+  it("rejects a ready-made order with ORDER_NOT_AWAITING_PAYMENT", () => {
     expect(
       customOrderPaymentRejection({
-        state: "awaiting_payment",
+        state: undefined,
+        hasCustomItems: false,
         allProofsApproved: false,
       })
-    ).toBe("PROOFS_NOT_APPROVED")
+    ).toBe("ORDER_NOT_AWAITING_PAYMENT")
+  })
+})
+
+describe("isCustomItem", () => {
+  it("accepts only the boolean custom flag written by the add-to-cart flow", () => {
+    expect(isCustomItem({ metadata: { custom: true } })).toBe(true)
+    expect(isCustomItem({ metadata: { custom: "true" } })).toBe(false)
+    expect(isCustomItem({ metadata: { custom: 1 } })).toBe(false)
+    expect(isCustomItem({ metadata: {} })).toBe(false)
+    expect(isCustomItem({ metadata: null })).toBe(false)
+    expect(isCustomItem(null)).toBe(false)
+  })
+})
+
+describe("buildOrderCustomStatusChangedPayload", () => {
+  it("builds the same payload shape for every emitter", () => {
+    expect(
+      buildOrderCustomStatusChangedPayload({
+        order_id: "order_1",
+        customer_id: "cus_1",
+        custom_order_state: "awaiting_payment",
+        previous_state: "awaiting_proof",
+        proof_id: "proof_1",
+        proof_request_id: "pr_1",
+      })
+    ).toEqual({
+      order_id: "order_1",
+      customer_id: "cus_1",
+      custom_order_state: "awaiting_payment",
+      previous_state: "awaiting_proof",
+      proof_id: "proof_1",
+      proof_request_id: "pr_1",
+    })
+
+    expect(
+      buildOrderCustomStatusChangedPayload({
+        order_id: "order_2",
+        custom_order_state: "awaiting_payment",
+      })
+    ).toEqual({
+      order_id: "order_2",
+      customer_id: null,
+      custom_order_state: "awaiting_payment",
+      previous_state: null,
+      proof_id: null,
+      proof_request_id: null,
+    })
   })
 })
 

@@ -1,9 +1,13 @@
 "use server"
 
 import { sdk } from "@lib/config"
-import { readCustomOrderState } from "@lib/util/custom-order"
-import { revalidatePath, revalidateTag } from "next/cache"
-import { getAuthHeaders, getCacheTag } from "./cookies"
+import {
+  PAYMENT_STATUS_CAPTURED,
+  PAYMENT_STATUS_PENDING_AUTHORIZATION,
+  readCustomOrderState,
+} from "@lib/util/custom-order"
+import { getAuthHeaders } from "./cookies"
+import { revalidateOrderViews } from "./revalidate"
 
 export type OrderPaymentSession = {
   id: string
@@ -46,7 +50,7 @@ export type OrderPaymentResult<T = Record<string, never>> =
   | { ok: false; code: string }
 
 export type OrderAdyenPaymentResult =
-  | { ok: true; status: "captured" }
+  | { ok: true; status: typeof PAYMENT_STATUS_CAPTURED }
   | { ok: true; status: "pending" }
   | {
       ok: true
@@ -57,19 +61,6 @@ export type OrderAdyenPaymentResult =
   | { ok: false; code: string }
 
 const codeOf = (error: unknown) => (error as Error)?.message || "GENERIC"
-
-// The order page, order lists, confirmation and cached order fetches all show
-// the custom order state and payment details, so clear them after payment.
-async function revalidateOrderViews() {
-  revalidatePath("/[lang]/account/orders", "page")
-  revalidatePath("/[lang]/account/orders/details/[id]", "page")
-  revalidatePath("/[lang]/order/[id]/confirmed", "page")
-
-  const orderCacheTag = await getCacheTag("orders")
-  if (orderCacheTag) {
-    revalidateTag(orderCacheTag, { expire: 0 })
-  }
-}
 
 /**
  * Creates (or reuses) the order payment collection for the full order total and
@@ -140,6 +131,44 @@ export async function updateOrderPaymentSession(
   }
 }
 
+/**
+ * Reads the order's current payment state for off-site payment returns, so a
+ * payment that already completed (for example from a webhook or a double
+ * return) goes straight to confirmation instead of trying to pay again.
+ */
+export async function fetchOrderPaymentState(
+  orderId: string
+): Promise<OrderPaymentResult<{ paid: boolean }>> {
+  const headers = await getAuthHeaders()
+
+  if (!("authorization" in headers)) {
+    return { ok: false, code: "LOGIN_REQUIRED" }
+  }
+
+  try {
+    const res = await sdk.client.fetch<{
+      order: {
+        metadata?: Record<string, unknown> | null
+        payment_status?: string | null
+      }
+    }>(`/store/orders/${orderId}`, {
+      method: "GET",
+      query: { fields: "id,payment_status,metadata" },
+      headers,
+      cache: "no-store",
+    })
+
+    return {
+      ok: true,
+      paid:
+        readCustomOrderState(res.order?.metadata) === "paid" ||
+        res.order?.payment_status === PAYMENT_STATUS_CAPTURED,
+    }
+  } catch (e) {
+    return { ok: false, code: codeOf(e) }
+  }
+}
+
 /** Loads the order's current payment collection with its sessions' data. */
 export async function fetchOrderPaymentCollection(
   orderId: string
@@ -165,7 +194,12 @@ export async function fetchOrderPaymentCollection(
   }
 }
 
-async function requestPayOrder(
+/**
+ * Authorizes and captures the existing order's payment session. Returns
+ * `paid: true` once the order has moved to paid; the raw backend error code is
+ * kept for `errorText`.
+ */
+export async function payCustomOrder(
   orderId: string,
   paymentSessionId?: string
 ): Promise<OrderPaymentResult<{ paid: boolean; status: string }>> {
@@ -186,8 +220,8 @@ async function requestPayOrder(
     )
 
     const paid =
-      res.status === "captured" ||
-      res.order?.payment_status === "captured" ||
+      res.status === PAYMENT_STATUS_CAPTURED ||
+      res.order?.payment_status === PAYMENT_STATUS_CAPTURED ||
       readCustomOrderState(res.order?.metadata) === "paid"
 
     if (paid) {
@@ -197,23 +231,15 @@ async function requestPayOrder(
     return {
       ok: true,
       paid,
-      status: res.status ?? (paid ? "captured" : "pending_authorization"),
+      status:
+        res.status ??
+        (paid
+          ? PAYMENT_STATUS_CAPTURED
+          : PAYMENT_STATUS_PENDING_AUTHORIZATION),
     }
   } catch (e) {
     return { ok: false, code: codeOf(e) }
   }
-}
-
-/**
- * Authorizes and captures the existing order's payment session. Returns
- * `paid: true` once the order has moved to paid; the raw backend error code is
- * kept for `errorText`.
- */
-export async function payCustomOrder(
-  orderId: string,
-  paymentSessionId?: string
-): Promise<OrderPaymentResult<{ paid: boolean; status: string }>> {
-  return requestPayOrder(orderId, paymentSessionId)
 }
 
 /**
@@ -232,11 +258,11 @@ export async function submitAdyenOrderPayment(
     return { ok: false, code: updated.code }
   }
 
-  const paid = await requestPayOrder(orderId, sessionId)
+  const paid = await payCustomOrder(orderId, sessionId)
 
   if (paid.ok) {
     return paid.paid
-      ? { ok: true, status: "captured" }
+      ? { ok: true, status: PAYMENT_STATUS_CAPTURED }
       : { ok: true, status: "pending" }
   }
 

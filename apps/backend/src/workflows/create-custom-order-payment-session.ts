@@ -1,12 +1,10 @@
-import {
-  createOrUpdateOrderPaymentCollectionWorkflow,
-  createPaymentSessionsWorkflow,
-} from "@medusajs/medusa/core-flows"
+import { createPaymentSessionsWorkflow } from "@medusajs/medusa/core-flows"
 import {
   createWorkflow,
   transform,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
+import { ensureOrderPaymentCollection } from "../lib/order-payment-collection"
 import { resolveCustomOrderPaymentStep } from "./steps/resolve-custom-order-payment"
 import { validateCustomOrderPaymentProviderStep } from "./steps/validate-custom-order-payment-provider"
 
@@ -34,17 +32,10 @@ export const createCustomOrderPaymentSessionWorkflow = createWorkflow(
       }))
     )
 
-    const collections = createOrUpdateOrderPaymentCollectionWorkflow.runAsStep({
-      input: transform({ input, context }, ({ input, context }) => ({
-        order_id: input.order_id,
-        amount: context.total as number,
-      })),
+    const { collection } = ensureOrderPaymentCollection({
+      order_id: input.order_id,
+      context,
     })
-    const collection = transform(
-      { collections },
-      ({ collections }) =>
-        Array.isArray(collections) ? collections[0] : collections
-    )
 
     const session = createPaymentSessionsWorkflow.runAsStep({
       input: transform(

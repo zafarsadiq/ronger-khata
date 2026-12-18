@@ -5,6 +5,7 @@ import { placeOrder } from "@lib/data/cart"
 import { getAuthHeaders, setCartId } from "@lib/data/cookies"
 import {
   fetchOrderPaymentCollection,
+  fetchOrderPaymentState,
   payCustomOrder,
   submitAdyenOrderPayment,
 } from "@lib/data/order-payment"
@@ -12,6 +13,7 @@ import { HttpTypes } from "@medusajs/types"
 import { unstable_rethrow } from "next/navigation"
 import { NextRequest, NextResponse } from "next/server"
 import { isLang } from "@lib/util/lang"
+import { PAYMENT_STATUS_CAPTURED } from "@lib/util/custom-order"
 
 export async function GET(req: NextRequest) {
   const { origin, searchParams } = req.nextUrl
@@ -44,6 +46,19 @@ export async function GET(req: NextRequest) {
     const orderConfirmed = () =>
       NextResponse.redirect(`${origin}${prefix}/order/${orderId}/confirmed`)
 
+    // The order may already be paid when the shopper returns (for example a
+    // webhook captured it, or the return URL was opened twice). Confirm it
+    // instead of validating the return parameters against a closed session.
+    const orderState = await fetchOrderPaymentState(orderId)
+
+    if (!orderState.ok) {
+      return orderFailed()
+    }
+
+    if (orderState.paid) {
+      return orderConfirmed()
+    }
+
     const collectionRes = await fetchOrderPaymentCollection(orderId)
 
     if (!collectionRes.ok) {
@@ -72,7 +87,9 @@ export async function GET(req: NextRequest) {
         return orderFailed()
       }
 
-      return result.status === "captured" ? orderConfirmed() : orderPending()
+      return result.status === PAYMENT_STATUS_CAPTURED
+        ? orderConfirmed()
+        : orderPending()
     }
 
     if (!paymentIntent || !paymentIntentClientSecret) {

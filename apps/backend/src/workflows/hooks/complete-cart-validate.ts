@@ -3,7 +3,10 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
 } from "@medusajs/framework/utils"
-import { CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT } from "../../lib/custom-order"
+import {
+  CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT,
+  isCustomItem,
+} from "../../lib/custom-order"
 
 // Displaying the paid checkout path for a cart with a Custom Sticker would
 // bypass the proof-first lifecycle. Any such cart must use the deferred
@@ -17,12 +20,10 @@ completeCartWorkflow.hooks.validate(async ({ cart }, { container }) => {
     filters: { id: cart.id },
   })
 
-  for (const item of data[0]?.items ?? []) {
-    if (item?.metadata?.custom) {
-      throw new MedusaError(
-        MedusaError.Types.NOT_ALLOWED,
-        CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT
-      )
-    }
+  if ((data[0]?.items ?? []).some(isCustomItem)) {
+    throw new MedusaError(
+      MedusaError.Types.NOT_ALLOWED,
+      CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT
+    )
   }
 })

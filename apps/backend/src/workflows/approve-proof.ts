@@ -6,6 +6,7 @@ import {
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
 import {
+  buildOrderCustomStatusChangedPayload,
   CUSTOM_ORDER_STATE_METADATA_KEY,
   ORDER_CUSTOM_STATUS_CHANGED_EVENT,
 } from "../lib/custom-order"
@@ -90,16 +91,16 @@ export const approveProofWorkflow = createWorkflow(
 
       emitEventStep({
         eventName: ORDER_CUSTOM_STATUS_CHANGED_EVENT,
-        data: transform({ proof, transition }, (d) => ({
-          id: d.transition.order_id,
-          order_id: d.transition.order_id,
-          customer_id: d.transition.customer_id,
-          state: d.transition.to_state,
-          custom_order_state: d.transition.to_state,
-          previous_state: d.transition.from_state,
-          proof_id: d.proof.id,
-          proof_request_id: d.proof.proof_request_id,
-        })),
+        data: transform({ proof, transition }, (d) =>
+          buildOrderCustomStatusChangedPayload({
+            order_id: d.transition.order_id ?? "",
+            customer_id: d.transition.customer_id,
+            custom_order_state: d.transition.to_state ?? "awaiting_payment",
+            previous_state: d.transition.from_state,
+            proof_id: d.proof.id,
+            proof_request_id: d.proof.proof_request_id,
+          })
+        ),
       }).config({ name: "emit-order-custom-status-changed" })
     })
 

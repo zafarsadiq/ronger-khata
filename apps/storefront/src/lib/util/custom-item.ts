@@ -1,4 +1,5 @@
 import type { ProofRequest } from "@lib/data/proofs"
+import { isCustomItem } from "@lib/util/custom-order"
 
 export type CustomItemOption = {
   code?: string
@@ -38,7 +39,7 @@ const readNumber = (value: unknown): number | undefined =>
 export function readCustomItemMetadata(
   metadata: Record<string, unknown> | null | undefined
 ): CustomItemMetadata | null {
-  if (!isRecord(metadata) || metadata.custom !== true) {
+  if (!isRecord(metadata) || !isCustomItem({ metadata })) {
     return null
   }
 

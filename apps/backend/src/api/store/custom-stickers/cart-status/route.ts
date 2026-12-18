@@ -6,13 +6,9 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
 } from "@medusajs/framework/utils"
+import { isCustomItem } from "../../../../lib/custom-order"
 import { STICKER_MODULE } from "../../../../modules/sticker"
 import StickerModuleService from "../../../../modules/sticker/service"
-
-type LineItem =
-  | { id: string; metadata?: Record<string, unknown> | null }
-  | null
-  | undefined
 
 // Read-only helper for the cart UI. The real gate is the completeCart hook.
 export async function GET(
@@ -40,10 +36,10 @@ export async function GET(
 
   const items = await Promise.all(
     (cart.items ?? [])
-      .filter((i: LineItem) => i?.metadata?.custom)
-      .map(async (i: LineItem) => ({
-        line_item_id: i!.id,
-        approved: await service.isLineItemApproved(i!.id),
+      .filter(isCustomItem)
+      .map(async (i) => ({
+        line_item_id: i.id,
+        approved: await service.isLineItemApproved(i.id),
       }))
   )
 

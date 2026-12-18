@@ -50,6 +50,12 @@ const AdyenPaymentButton = ({
       returnUrlPath={`/api/payment-return?cart_id=${cart.id}&lang=${lang}`}
       notReady={notReady}
       notReadyLabel="Place order"
+      labels={{
+        clientKeyMissing:
+          "Adyen client key is missing. Set the NEXT_PUBLIC_ADYEN_CLIENT_KEY environment variable.",
+        loadFailed: "Could not load the payment methods.",
+        genericError: "Could not process the payment. Please try again.",
+      }}
       onSubmit={submit}
       onAdditionalDetails={submit}
       data-testid={dataTestId}

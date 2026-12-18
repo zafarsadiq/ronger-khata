@@ -6,7 +6,9 @@ import { getOrderDetailWorkflow } from "@medusajs/medusa/core-flows"
 
 // Same as the core store order detail route, but always includes order metadata
 // so the order-level custom state (awaiting_proof / awaiting_payment / paid) is
-// readable through the existing store order API.
+// readable through the existing store order API. The allowFields("metadata")
+// middleware only permits the field; on its own the core route still omits
+// metadata unless the caller asks for it, so this override is still required.
 export async function GET(
   req: MedusaRequest,
   res: MedusaResponse

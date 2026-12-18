@@ -30,7 +30,10 @@ import {
   buildPromotionUsageInput,
   CUSTOM_CART_COMPLETE_FIELDS,
 } from "../lib/custom-order-data"
-import { ORDER_CUSTOM_STATUS_CHANGED_EVENT } from "../lib/custom-order"
+import {
+  buildOrderCustomStatusChangedPayload,
+  ORDER_CUSTOM_STATUS_CHANGED_EVENT,
+} from "../lib/custom-order"
 import { assertCartAccessStep } from "./steps/assert-cart-access"
 import { linkProofRequestsToOrderStep } from "./steps/link-proof-requests-to-order"
 import { prepareCustomCartStep } from "./steps/prepare-custom-cart"
@@ -205,15 +208,15 @@ export const completeCustomCartWorkflow = createWorkflow(
         eventName: ORDER_CUSTOM_STATUS_CHANGED_EVENT,
         data: transform(
           { order, context, cart: cartData.data },
-          ({ order, context, cart }) => ({
-            id: order?.id,
-            order_id: order?.id,
-            customer_id: cart?.customer?.id ?? cart?.customer_id ?? null,
-            state: context.custom_order_state,
-            custom_order_state: context.custom_order_state,
-            previous_state: null,
-            proof_id: null,
-          })
+          ({ order, context, cart }) =>
+            buildOrderCustomStatusChangedPayload({
+              order_id: order?.id ?? "",
+              customer_id: cart?.customer?.id ?? cart?.customer_id ?? null,
+              custom_order_state: context.custom_order_state,
+              previous_state: null,
+              proof_id: null,
+              proof_request_id: null,
+            })
         ),
       }).config({ name: "emit-order-custom-status-changed" })
     })

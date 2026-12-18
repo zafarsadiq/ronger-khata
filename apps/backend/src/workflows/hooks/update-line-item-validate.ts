@@ -3,6 +3,7 @@ import {
   ContainerRegistrationKeys,
   MedusaError,
 } from "@medusajs/framework/utils"
+import { isCustomItem } from "../../lib/custom-order"
 
 // The approved price and proof belong to one exact configuration, so quantity and
 // other changes to a custom item are refused. Remove it and submit a new one.
@@ -18,7 +19,7 @@ updateLineItemInCartWorkflow.hooks.validate(async ({ input }, { container }) => 
     (i: { id?: string } | null | undefined) => i?.id === input.item_id
   )
 
-  if (item?.metadata?.custom) {
+  if (isCustomItem(item)) {
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
       "CUSTOM_ITEM_NOT_EDITABLE"

@@ -4,7 +4,10 @@ import { XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import { ProofRequest } from "@lib/data/proofs"
 import { AppLocale, Dictionary } from "@lib/i18n"
-import { readCustomOrderState } from "@lib/util/custom-order"
+import {
+  PAYMENT_STATUS_CAPTURED,
+  readCustomOrderState,
+} from "@lib/util/custom-order"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Help from "@modules/order/components/help"
 import Items from "@modules/order/components/items"
@@ -36,7 +39,8 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
 }) => {
   const customState = readCustomOrderState(order.metadata)
   // Proof and Feedback become read-only once the custom order is paid.
-  const readOnly = customState === "paid" || order.payment_status === "captured"
+  const readOnly =
+    customState === "paid" || order.payment_status === PAYMENT_STATUS_CAPTURED
   // Payment is only offered while the order is in Awaiting Payment; the
   // section disappears once the order is paid and never shows in Awaiting Proof.
   const showPayment = customState === "awaiting_payment"

@@ -82,6 +82,7 @@ export const bn: Dictionary = {
   "error.CUSTOM_CART_REQUIRED": "এই কার্টে কোনো কাস্টম স্টিকার নেই।",
   "error.PROOF_REQUEST_MISSING":
     "কাস্টম আইটেমের প্রুফ রিকোয়েস্ট পাওয়া যায়নি। স্টিকারটি আবার কার্টে যোগ করুন।",
+  "error.REQUEST_NOT_FOUND": "প্রুফ রিকোয়েস্টটি পাওয়া যায়নি।",
   "error.PROOF_NOT_FOUND": "প্রুফটি পাওয়া যায়নি। রিফ্রেশ করে আবার চেষ্টা করুন।",
   "error.OUTDATED_PROOF":
     "এই প্রুফটি নতুন সংস্করণ দিয়ে বদলানো হয়েছে। রিফ্রেশ করে আবার চেষ্টা করুন।",
@@ -119,6 +120,11 @@ export const bn: Dictionary = {
   "checkout.placeOrder": "অর্ডার করুন",
   "checkout.customOrderNote":
     "এখন পেমেন্ট ছাড়াই আপনার অর্ডার তৈরি হবে। প্রুফ অ্যাপ্রুভ করলে অর্ডার পেজ থেকে পেমেন্ট করতে পারবেন।",
+  "payment.adyenClientKeyMissing":
+    "Adyen ক্লায়েন্ট কী নেই। NEXT_PUBLIC_ADYEN_CLIENT_KEY পরিবেশ চলক সেট করুন।",
+  "payment.adyenLoadFailed": "পেমেন্ট পদ্ধতি লোড করা যায়নি।",
+  "payment.adyenGenericError":
+    "পেমেন্ট প্রক্রিয়া করা যায়নি। আবার চেষ্টা করুন।",
   "order.thankYou": "ধন্যবাদ!",
   "order.placed": "আপনার অর্ডার সফলভাবে তৈরি হয়েছে।",
   "order.customPlaced": "আপনার কাস্টম অর্ডার তৈরি হয়েছে।",

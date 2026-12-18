@@ -79,6 +79,7 @@ export const en = {
   "error.CUSTOM_CART_REQUIRED": "This cart has no custom stickers.",
   "error.PROOF_REQUEST_MISSING":
     "We couldn’t find the proof request for a custom item. Add the sticker to your cart again.",
+  "error.REQUEST_NOT_FOUND": "We couldn’t find that proof request.",
   "error.PROOF_NOT_FOUND": "We couldn’t find that proof. Refresh and try again.",
   "error.OUTDATED_PROOF":
     "This proof was replaced by a newer version. Refresh and try again.",
@@ -116,6 +117,11 @@ export const en = {
   "checkout.placeOrder": "Place order",
   "checkout.customOrderNote":
     "We will place your order now without payment. Once you approve your proof, you can pay for the order from your order page.",
+  "payment.adyenClientKeyMissing":
+    "Adyen client key is missing. Set the NEXT_PUBLIC_ADYEN_CLIENT_KEY environment variable.",
+  "payment.adyenLoadFailed": "Could not load the payment methods.",
+  "payment.adyenGenericError":
+    "Could not process the payment. Please try again.",
   "order.thankYou": "Thank you!",
   "order.placed": "Your order was placed successfully.",
   "order.customPlaced": "Your custom order was placed.",
