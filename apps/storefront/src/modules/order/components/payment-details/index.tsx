@@ -10,7 +10,12 @@ type PaymentDetailsProps = {
 }
 
 const PaymentDetails = ({ order }: PaymentDetailsProps) => {
-  const payment = order.payment_collections?.[0].payments?.[0]
+  // Custom Orders placed before proof approval have no payment collection yet.
+  const payment = order.payment_collections?.[0]?.payments?.[0]
+
+  if (!payment) {
+    return null
+  }
 
   return (
     <div>

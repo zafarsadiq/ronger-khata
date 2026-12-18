@@ -1,4 +1,5 @@
 import { retrieveOrder } from "@lib/data/orders"
+import { getDictionary } from "@lib/i18n"
 import OrderCompletedTemplate from "@modules/order/templates/order-completed-template"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -19,5 +20,7 @@ export default async function OrderConfirmedPage(props: Props) {
     return notFound()
   }
 
-  return <OrderCompletedTemplate order={order} />
+  const { dict } = await getDictionary()
+
+  return <OrderCompletedTemplate order={order} dict={dict} />
 }

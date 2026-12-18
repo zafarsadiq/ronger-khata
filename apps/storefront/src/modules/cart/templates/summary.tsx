@@ -6,31 +6,25 @@ import CartTotals from "@modules/common/components/cart-totals"
 import Divider from "@modules/common/components/divider"
 import DiscountCode from "@modules/checkout/components/discount-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { hasCustomItems } from "@lib/util/custom-cart"
 import { HttpTypes } from "@medusajs/types"
 
 type SummaryProps = {
   cart: HttpTypes.StoreCart
-  proofBlocked?: boolean
-  proofMessage?: string
-  proofLink?: string
 }
 
 function getCheckoutStep(cart: HttpTypes.StoreCart) {
   if (!cart?.shipping_address?.address_1 || !cart.email) {
     return "address"
-  } else if (cart?.shipping_methods?.length === 0) {
+  } else if (!cart?.shipping_methods?.length) {
     return "delivery"
   } else {
-    return "payment"
+    // Carts with a Custom Sticker have no payment step; they go to Review.
+    return hasCustomItems(cart) ? "review" : "payment"
   }
 }
 
-const Summary = ({
-  cart,
-  proofBlocked = false,
-  proofMessage,
-  proofLink,
-}: SummaryProps) => {
+const Summary = ({ cart }: SummaryProps) => {
   const step = getCheckoutStep(cart)
 
   return (
@@ -41,21 +35,12 @@ const Summary = ({
       <DiscountCode cart={cart} />
       <Divider />
       <CartTotals totals={cart} />
-      {proofBlocked ? (
-        <div data-testid="proof-blocked">
-          <p className="mb-2 text-small-regular">{proofMessage}</p>
-          <LocalizedClientLink href="/account/proofs">
-            <Button className="w-full h-10">{proofLink}</Button>
-          </LocalizedClientLink>
-        </div>
-      ) : (
-        <LocalizedClientLink
-          href={"/checkout?step=" + step}
-          data-testid="checkout-button"
-        >
-          <Button className="w-full h-10">Go to checkout</Button>
-        </LocalizedClientLink>
-      )}
+      <LocalizedClientLink
+        href={"/checkout?step=" + step}
+        data-testid="checkout-button"
+      >
+        <Button className="w-full h-10">Go to checkout</Button>
+      </LocalizedClientLink>
     </div>
   )
 }

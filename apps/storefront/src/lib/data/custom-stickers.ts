@@ -165,22 +165,3 @@ export async function submitCustomSticker(input: {
 
   return { ok: true }
 }
-
-/** True when the cart holds a custom item whose latest proof is not approved. */
-export async function isCartBlockedByProofs(cartId: string): Promise<boolean> {
-  const headers = await getAuthHeaders()
-
-  if (!("authorization" in headers)) {
-    return false
-  }
-
-  return sdk.client
-    .fetch<{ blocked: boolean }>("/store/custom-stickers/cart-status", {
-      method: "GET",
-      query: { cart_id: cartId },
-      headers,
-      cache: "no-store",
-    })
-    .then(({ blocked }) => blocked)
-    .catch(() => false)
-}
