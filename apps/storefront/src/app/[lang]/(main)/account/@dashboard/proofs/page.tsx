@@ -8,10 +8,7 @@ export const metadata: Metadata = {
   title: "Proofs",
 }
 
-export default async function ProofsPage(props: {
-  params: Promise<{ lang: string }>
-}) {
-  const { lang } = await props.params
+export default async function ProofsPage() {
   const [{ dict, locale }, requests] = await Promise.all([
     getDictionary(),
     listProofRequests(),
@@ -23,7 +20,6 @@ export default async function ProofsPage(props: {
       <ProofReview
         dict={dict}
         locale={locale}
-        lang={lang}
         currencyCode={STORE_CURRENCY_CODE}
         requests={requests}
       />

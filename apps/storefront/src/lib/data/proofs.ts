@@ -1,8 +1,8 @@
 "use server"
 
 import { sdk } from "@lib/config"
-import { revalidatePath } from "next/cache"
-import { getAuthHeaders } from "./cookies"
+import { revalidatePath, revalidateTag } from "next/cache"
+import { getAuthHeaders, getCacheTag } from "./cookies"
 
 export type ProofVersion = {
   id: string
@@ -23,6 +23,10 @@ export type ProofMessage = {
 
 export type ProofRequest = {
   id: string
+  order_id: string | null
+  line_item_id: string | null
+  cart_id: string | null
+  artwork_filename: string | null
   product_type: string
   width_in: number
   height_in: number
@@ -51,6 +55,30 @@ export async function listProofRequests(): Promise<ProofRequest[]> {
     .catch(() => [])
 }
 
+/** Proof Requests linked to one order, used by the order detail page. */
+export async function listProofRequestsForOrder(
+  orderId: string
+): Promise<ProofRequest[]> {
+  const requests = await listProofRequests()
+
+  return requests.filter((r) => r.order_id === orderId)
+}
+
+// A proof action can change the order's custom state (Awaiting Proof ->
+// Awaiting Payment), the feedback conversation and the order lists. Clear every
+// view that renders them, including the cached order fetches.
+async function revalidateProofViews() {
+  revalidatePath("/[lang]/account/proofs", "page")
+  revalidatePath("/[lang]/account/orders", "page")
+  revalidatePath("/[lang]/account/orders/details/[id]", "page")
+  revalidatePath("/[lang]/order/[id]/confirmed", "page")
+
+  const orderCacheTag = await getCacheTag("orders")
+  if (orderCacheTag) {
+    revalidateTag(orderCacheTag, { expire: 0 })
+  }
+}
+
 export async function sendProofFeedback(
   proofId: string,
   body: string
@@ -63,8 +91,8 @@ export async function sendProofFeedback(
       body: { body },
       headers,
     })
-    .then(() => {
-      revalidatePath("/[lang]/account/proofs", "page")
+    .then(async () => {
+      await revalidateProofViews()
       return { ok: true }
     })
     .catch((e) => ({ ok: false, code: (e as Error).message }))
@@ -77,8 +105,8 @@ export async function approveProof(
 
   return sdk.client
     .fetch(`/store/proofs/${proofId}/approve`, { method: "POST", headers })
-    .then(() => {
-      revalidatePath("/[lang]/account/proofs", "page")
+    .then(async () => {
+      await revalidateProofViews()
       return { ok: true }
     })
     .catch((e) => ({ ok: false, code: (e as Error).message }))

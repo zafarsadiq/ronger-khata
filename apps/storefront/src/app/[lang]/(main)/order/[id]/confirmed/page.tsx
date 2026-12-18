@@ -20,7 +20,7 @@ export default async function OrderConfirmedPage(props: Props) {
     return notFound()
   }
 
-  const { dict } = await getDictionary()
+  const { dict, locale } = await getDictionary()
 
-  return <OrderCompletedTemplate order={order} dict={dict} />
+  return <OrderCompletedTemplate order={order} dict={dict} locale={locale} />
 }
