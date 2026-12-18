@@ -1,17 +1,22 @@
 import { HttpTypes } from "@medusajs/types"
+import { Dictionary } from "@lib/i18n"
+import { readCustomOrderState } from "@lib/util/custom-order"
 import { Text } from "@modules/common/components/ui"
 
 type OrderDetailsProps = {
   order: HttpTypes.StoreOrder
   showStatus?: boolean
+  dict?: Dictionary
 }
 
-const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
+const OrderDetails = ({ order, showStatus, dict }: OrderDetailsProps) => {
   const formatStatus = (str: string) => {
     const formatted = str.split("_").join(" ")
 
     return formatted.slice(0, 1).toUpperCase() + formatted.slice(1)
   }
+
+  const customState = readCustomOrderState(order.metadata)
 
   return (
     <div>
@@ -38,6 +43,17 @@ const OrderDetails = ({ order, showStatus }: OrderDetailsProps) => {
       <div className="flex items-center text-compact-small gap-x-4 mt-4">
         {showStatus && (
           <>
+            {customState && dict && (
+              <Text data-testid="custom-order-status">
+                {dict["order.customStatus"]}:{" "}
+                <span
+                  className="text-ui-fg-subtle "
+                  data-testid="custom-order-state"
+                >
+                  {dict[`status.${customState}` as keyof Dictionary]}
+                </span>
+              </Text>
+            )}
             <Text>
               Order status:{" "}
               <span className="text-ui-fg-subtle " data-testid="order-status">

@@ -1,5 +1,7 @@
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { listCartPaymentMethods } from "@lib/data/payment"
+import { getDictionary } from "@lib/i18n"
+import { hasCustomItems } from "@lib/util/custom-cart"
 import { HttpTypes } from "@medusajs/types"
 import Addresses from "@modules/checkout/components/addresses"
 import Payment from "@modules/checkout/components/payment"
@@ -17,22 +19,45 @@ export default async function CheckoutForm({
     return null
   }
 
+  const hasCustom = hasCustomItems(cart)
   const shippingMethods = await listCartShippingMethods(cart.id)
-  const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? "")
 
-  if (!shippingMethods || !paymentMethods) {
+  if (!shippingMethods) {
     return null
   }
+
+  // Carts with a Custom Sticker skip payment at checkout; ready-made-only carts
+  // keep the paid checkout unchanged.
+  const paymentMethods = hasCustom
+    ? null
+    : await listCartPaymentMethods(cart.region?.id ?? "")
+
+  if (!hasCustom && !paymentMethods) {
+    return null
+  }
+
+  const { dict } = await getDictionary()
 
   return (
     <div className="w-full grid grid-cols-1 gap-y-8">
       <Addresses cart={cart} customer={customer} />
 
-      <Shipping cart={cart} availableShippingMethods={shippingMethods} />
+      <Shipping
+        cart={cart}
+        availableShippingMethods={shippingMethods}
+        nextStep={hasCustom ? "review" : "payment"}
+        continueLabel={
+          hasCustom
+            ? dict["checkout.continueToReview"]
+            : dict["checkout.continueToPayment"]
+        }
+      />
 
-      <Payment cart={cart} availablePaymentMethods={paymentMethods} />
+      {!hasCustom && paymentMethods && (
+        <Payment cart={cart} availablePaymentMethods={paymentMethods} />
+      )}
 
-      <Review cart={cart} />
+      <Review cart={cart} dict={dict} />
     </div>
   )
 }

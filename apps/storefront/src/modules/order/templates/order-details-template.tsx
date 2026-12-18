@@ -2,6 +2,9 @@
 
 import { XMark } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
+import { ProofRequest } from "@lib/data/proofs"
+import { AppLocale, Dictionary } from "@lib/i18n"
+import { readCustomOrderState } from "@lib/util/custom-order"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Help from "@modules/order/components/help"
 import Items from "@modules/order/components/items"
@@ -12,11 +15,21 @@ import React from "react"
 
 type OrderDetailsTemplateProps = {
   order: HttpTypes.StoreOrder
+  dict: Dictionary
+  locale: AppLocale
+  proofs: ProofRequest[]
 }
 
 const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
   order,
+  dict,
+  locale,
+  proofs,
 }) => {
+  const customState = readCustomOrderState(order.metadata)
+  // Proof and Feedback become read-only once the custom order is paid.
+  const readOnly = customState === "paid" || order.payment_status === "captured"
+
   return (
     <div className="flex flex-col justify-center gap-y-4">
       <div className="flex gap-2 justify-between items-center">
@@ -33,8 +46,14 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
         className="flex flex-col gap-4 h-full bg-white w-full"
         data-testid="order-details-container"
       >
-        <OrderDetails order={order} showStatus />
-        <Items order={order} />
+        <OrderDetails order={order} showStatus dict={dict} />
+        <Items
+          order={order}
+          dict={dict}
+          locale={locale}
+          proofs={proofs}
+          readOnly={readOnly}
+        />
         <ShippingDetails order={order} />
         <OrderSummary order={order} />
         <Help />
