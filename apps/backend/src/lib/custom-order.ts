@@ -12,8 +12,17 @@ export const CUSTOM_CART_REQUIRED = "CUSTOM_CART_REQUIRED"
 export const PROOF_REQUEST_MISSING = "PROOF_REQUEST_MISSING"
 export const PROOF_UPLOAD_BLOCKED_ORDER_PAID =
   "PROOF_UPLOAD_BLOCKED_ORDER_PAID"
+export const ORDER_NOT_FOUND = "ORDER_NOT_FOUND"
+export const ORDER_NOT_AWAITING_PAYMENT = "ORDER_NOT_AWAITING_PAYMENT"
+export const PROOFS_NOT_APPROVED = "PROOFS_NOT_APPROVED"
+export const PROVIDER_NOT_ENABLED = "PROVIDER_NOT_ENABLED"
+export const PAYMENT_SESSION_NOT_FOUND = "PAYMENT_SESSION_NOT_FOUND"
 
 export type CustomOrderState = "awaiting_proof" | "awaiting_payment" | "paid"
+
+export type CustomOrderPaymentRejection =
+  | "ORDER_NOT_AWAITING_PAYMENT"
+  | "PROOFS_NOT_APPROVED"
 
 const CUSTOM_ORDER_STATES: CustomOrderState[] = [
   "awaiting_proof",
@@ -82,4 +91,52 @@ export function proofRevisionOrderEffect(
   }
 
   return "unchanged"
+}
+
+// Payment is only allowed on an existing order that is in Awaiting Payment and
+// whose every custom item has an approved latest proof.
+export function customOrderPaymentRejection(input: {
+  state: CustomOrderState | undefined
+  allProofsApproved: boolean
+}): CustomOrderPaymentRejection | null {
+  if (input.state !== "awaiting_payment") {
+    return "ORDER_NOT_AWAITING_PAYMENT"
+  }
+
+  if (!input.allProofsApproved) {
+    return "PROOFS_NOT_APPROVED"
+  }
+
+  return null
+}
+
+// Only an order still in Awaiting Payment transitions to paid on capture. An
+// order already paid (or without custom state) is left untouched.
+export function shouldMarkCustomOrderPaid(
+  currentState: CustomOrderState | undefined
+): boolean {
+  return currentState === "awaiting_payment"
+}
+
+// A provider can capture at authorization time instead of waiting for an
+// explicit capture. Both a capture row and a captured timestamp mean the money
+// was already taken and the order must not stay in Awaiting Payment.
+export function isCapturedPayment(
+  payment:
+    | {
+        captured_at?: string | Date | null
+        captures?: Array<{ id?: string }> | null
+      }
+    | null
+    | undefined
+): boolean {
+  if (!payment) {
+    return false
+  }
+
+  if (payment.captured_at) {
+    return true
+  }
+
+  return (payment.captures?.length ?? 0) > 0
 }

@@ -2,9 +2,11 @@ import { medusaIntegrationTestRunner, TestEventUtils } from "@medusajs/test-util
 import {
   ContainerRegistrationKeys,
   Modules,
+  PaymentEvents,
   ProductStatus,
 } from "@medusajs/framework/utils"
 import {
+  capturePaymentWorkflow,
   createApiKeysWorkflow,
   createCustomerAccountWorkflow,
   createProductsWorkflow,
@@ -22,6 +24,11 @@ import {
   CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT,
   CUSTOM_ORDER_STATE_METADATA_KEY,
   ORDER_CUSTOM_STATUS_CHANGED_EVENT,
+  ORDER_NOT_AWAITING_PAYMENT,
+  ORDER_NOT_FOUND,
+  PAYMENT_SESSION_NOT_FOUND,
+  PROOFS_NOT_APPROVED,
+  PROVIDER_NOT_ENABLED,
   PROOF_UPLOAD_BLOCKED_ORDER_PAID,
 } from "../../src/lib/custom-order"
 import { STICKER_MODULE } from "../../src/modules/sticker"
@@ -477,6 +484,42 @@ medusaIntegrationTestRunner({
         }
         eventBus.eventEmitter_.on(ORDER_CUSTOM_STATUS_CHANGED_EVENT, listener)
       })
+    }
+
+    function waitForStatusChangedTo(state: string) {
+      const eventBus = f.container.resolve(Modules.EVENT_BUS)
+
+      return new Promise<any>((resolve) => {
+        const listener = (event: any) => {
+          if ((event?.data?.custom_order_state ?? event?.data?.state) !== state) {
+            return
+          }
+          eventBus.eventEmitter_.removeListener(
+            ORDER_CUSTOM_STATUS_CHANGED_EVENT,
+            listener
+          )
+          resolve(event)
+        }
+        eventBus.eventEmitter_.on(ORDER_CUSTOM_STATUS_CHANGED_EVENT, listener)
+      })
+    }
+
+    async function createAwaitingPaymentOrder() {
+      const cart = await createCart()
+      await addShipping(cart.id)
+      const custom = await addCustomItem(cart.id)
+      const proof = await uploadProofVersion(custom.proof_request_id)
+      const approve = await approveProof(proof.id)
+      expect(approve.status).toBe(200)
+
+      const placed = await completeCustomCart(cart.id)
+      expect(placed.status).toBe(200)
+      const order = placed.data.order
+      expect(order.metadata?.[CUSTOM_ORDER_STATE_METADATA_KEY]).toBe(
+        "awaiting_payment"
+      )
+
+      return { order, custom, proof }
     }
 
     it("completes a ready-made-only cart through the standard paid checkout unchanged", async () => {
@@ -1047,6 +1090,380 @@ medusaIntegrationTestRunner({
       expect(firstUpload.status).toBe(400)
       expect(firstUpload.data.message).toBe(PROOF_UPLOAD_BLOCKED_ORDER_PAID)
       expect(await getOrderState(otherPlaced.data.order.id)).toBe("paid")
+    })
+
+    it("creates one payment collection for the full order total in awaiting_payment", async () => {
+      const { order } = await createAwaitingPaymentOrder()
+
+      const first = await api.post(
+        `/store/custom-orders/${order.id}/payment-collection`,
+        {},
+        authHeaders(f.customerToken)
+      )
+      expect(first.status).toBe(200)
+      const collection = first.data.payment_collection
+      expect(collection.currency_code).toBe(order.currency_code)
+      expect(Number(collection.amount)).toBe(Number(order.total))
+      expect(collection.status).toBe("not_paid")
+
+      // A second call reuses the same collection and keeps the full total.
+      const second = await api.post(
+        `/store/custom-orders/${order.id}/payment-collection`,
+        {},
+        authHeaders(f.customerToken)
+      )
+      expect(second.status).toBe(200)
+      expect(second.data.payment_collection.id).toBe(collection.id)
+      expect(Number(second.data.payment_collection.amount)).toBe(
+        Number(order.total)
+      )
+    })
+
+    it("pays an awaiting_payment order with the region provider and marks it paid on capture", async () => {
+      const { order, custom } = await createAwaitingPaymentOrder()
+
+      const sessionRes = await api.post(
+        `/store/custom-orders/${order.id}/payment-sessions`,
+        { provider_id: "pp_system_default", data: { note: "keep-me" } },
+        authHeaders(f.customerToken)
+      )
+      expect(sessionRes.status).toBe(200)
+      const paymentCollection = sessionRes.data.payment_collection
+      const paymentSession = sessionRes.data.payment_session
+      expect(paymentCollection.currency_code).toBe(order.currency_code)
+      expect(Number(paymentCollection.amount)).toBe(Number(order.total))
+      expect(paymentSession.provider_id).toBe("pp_system_default")
+      expect(paymentSession.status).toBe("pending")
+      expect(Number(paymentSession.amount)).toBe(Number(order.total))
+      expect(paymentSession.data).toMatchObject({ note: "keep-me" })
+
+      // Client data (for example Adyen details) is accepted for the order's
+      // own session and the session stays payable.
+      const updateRes = await api.post(
+        `/store/custom-orders/${order.id}/payment-sessions/${paymentSession.id}`,
+        { client_data: { payment_method: "pm_test" } },
+        authHeaders(f.customerToken)
+      )
+      expect(updateRes.status).toBe(200)
+      expect(updateRes.data.payment_session.id).toBe(paymentSession.id)
+
+      const paidEvent = waitForStatusChangedTo("paid")
+      const payRes = await api.post(
+        `/store/custom-orders/${order.id}/pay`,
+        { payment_session_id: paymentSession.id },
+        authHeaders(f.customerToken)
+      )
+
+      expect(payRes.status).toBe(200)
+      expect(payRes.data.status).toBe("captured")
+      expect(payRes.data.payment).toMatchObject({
+        amount: expect.anything(),
+        currency_code: order.currency_code,
+        provider_id: "pp_system_default",
+      })
+      expect(payRes.data.payment.captured_at).toBeTruthy()
+      expect(payRes.data.order.metadata[CUSTOM_ORDER_STATE_METADATA_KEY]).toBe(
+        "paid"
+      )
+      expect(payRes.data.order.payment_status).toBe("captured")
+
+      const event = await paidEvent
+      expect(event.data).toMatchObject({
+        id: order.id,
+        order_id: order.id,
+        customer_id: f.customerId,
+        state: "paid",
+        custom_order_state: "paid",
+        previous_state: "awaiting_payment",
+        proof_id: null,
+        proof_request_id: null,
+      })
+
+      const storeOrder = await api.get(
+        `/store/orders/${order.id}`,
+        storeHeaders(f.customerToken)
+      )
+      expect(
+        storeOrder.data.order.metadata[CUSTOM_ORDER_STATE_METADATA_KEY]
+      ).toBe("paid")
+
+      const adminOrder = await api.get(`/admin/orders/${order.id}`, {
+        headers: { Authorization: `Bearer ${f.adminToken}` },
+      })
+      expect(
+        adminOrder.data.order.metadata[CUSTOM_ORDER_STATE_METADATA_KEY]
+      ).toBe("paid")
+
+      // The payment is recorded as an order transaction.
+      const query = f.container.resolve(ContainerRegistrationKeys.QUERY)
+      const { data: orderRows } = await query.graph({
+        entity: "order",
+        fields: [
+          "id",
+          "transactions.id",
+          "transactions.amount",
+          "transactions.reference",
+          "transactions.reference_id",
+        ],
+        filters: { id: order.id },
+      })
+      const transactions = orderRows[0]?.transactions ?? []
+      expect(transactions).toHaveLength(1)
+      expect(transactions[0].reference).toBe("capture")
+      expect(Number(transactions[0].amount)).toBe(Number(order.total))
+
+      // Payment audit entry is separate from the order placement audit entry.
+      const stickerService: StickerModuleService = f.container.resolve(
+        STICKER_MODULE
+      )
+      const orderAudits = await stickerService.listAuditLogs({
+        entity: "order",
+        entity_id: order.id,
+      })
+      const paidAudits = orderAudits.filter((a) => a.action === "paid")
+      expect(paidAudits).toHaveLength(1)
+      expect(paidAudits[0].data).toMatchObject({
+        order_id: order.id,
+        payment_id: payRes.data.payment.id,
+        from: "awaiting_payment",
+        to: "paid",
+      })
+
+      const placementAudits = await stickerService.listAuditLogs({
+        entity_id: custom.proof_request_id,
+      })
+      const placedAudit = placementAudits.find(
+        (a) => a.action === "order_placed"
+      )
+      expect(placedAudit).toBeDefined()
+      expect(placedAudit?.id).not.toBe(paidAudits[0].id)
+      expect(placementAudits.some((a) => a.action === "paid")).toBe(false)
+    })
+
+    it("marks an awaiting_payment order paid when a payment is captured outside the pay route", async () => {
+      const { order } = await createAwaitingPaymentOrder()
+      const sessionRes = await api.post(
+        `/store/custom-orders/${order.id}/payment-sessions`,
+        { provider_id: "pp_system_default" },
+        authHeaders(f.customerToken)
+      )
+      expect(sessionRes.status).toBe(200)
+
+      const paymentModule = f.container.resolve(Modules.PAYMENT) as any
+      const payment = await paymentModule.authorizePaymentSession(
+        sessionRes.data.payment_session.id,
+        {}
+      )
+      expect(payment?.id).toBeTruthy()
+
+      const eventBus = f.container.resolve(Modules.EVENT_BUS)
+      const captured = TestEventUtils.waitSubscribersExecution(
+        PaymentEvents.CAPTURED,
+        eventBus
+      )
+      await capturePaymentWorkflow(f.container).run({
+        input: { payment_id: payment.id },
+      })
+      await captured
+
+      expect(await getOrderState(order.id)).toBe("paid")
+      const stickerService: StickerModuleService = f.container.resolve(
+        STICKER_MODULE
+      )
+      const orderAudits = await stickerService.listAuditLogs({
+        entity: "order",
+        entity_id: order.id,
+      })
+      expect(orderAudits.filter((a) => a.action === "paid")).toHaveLength(1)
+    })
+
+    it("rejects paying outside awaiting_payment and once the order is paid", async () => {
+      const cart = await createCart()
+      await addShipping(cart.id)
+      await addCustomItem(cart.id)
+      const placed = await completeCustomCart(cart.id)
+      expect(placed.status).toBe(200)
+      const awaitingProofOrder = placed.data.order
+      expect(
+        awaitingProofOrder.metadata[CUSTOM_ORDER_STATE_METADATA_KEY]
+      ).toBe("awaiting_proof")
+
+      for (const [path, body] of [
+        [`/store/custom-orders/${awaitingProofOrder.id}/payment-collection`, {}],
+        [
+          `/store/custom-orders/${awaitingProofOrder.id}/payment-sessions`,
+          { provider_id: "pp_system_default" },
+        ],
+        [`/store/custom-orders/${awaitingProofOrder.id}/pay`, {}],
+      ] as Array<[string, Record<string, unknown>]>) {
+        const res = await api.post(path, body, {
+          ...authHeaders(f.customerToken),
+          validateStatus: () => true,
+        })
+        expect(res.status).toBe(400)
+        expect(res.data.message).toBe(ORDER_NOT_AWAITING_PAYMENT)
+      }
+
+      const { order: payableOrder } = await createAwaitingPaymentOrder()
+      const sessionRes = await api.post(
+        `/store/custom-orders/${payableOrder.id}/payment-sessions`,
+        { provider_id: "pp_system_default" },
+        authHeaders(f.customerToken)
+      )
+      const paid = await api.post(
+        `/store/custom-orders/${payableOrder.id}/pay`,
+        { payment_session_id: sessionRes.data.payment_session.id },
+        authHeaders(f.customerToken)
+      )
+      expect(paid.status).toBe(200)
+      expect(paid.data.order.metadata[CUSTOM_ORDER_STATE_METADATA_KEY]).toBe(
+        "paid"
+      )
+
+      for (const [path, body] of [
+        [`/store/custom-orders/${payableOrder.id}/payment-collection`, {}],
+        [
+          `/store/custom-orders/${payableOrder.id}/payment-sessions`,
+          { provider_id: "pp_system_default" },
+        ],
+        [`/store/custom-orders/${payableOrder.id}/pay`, {}],
+      ] as Array<[string, Record<string, unknown>]>) {
+        const res = await api.post(path, body, {
+          ...authHeaders(f.customerToken),
+          validateStatus: () => true,
+        })
+        expect(res.status).toBe(400)
+        expect(res.data.message).toBe(ORDER_NOT_AWAITING_PAYMENT)
+      }
+    })
+
+    it("rejects paying when not all custom items' proofs are approved", async () => {
+      const cart = await createCart()
+      await addShipping(cart.id)
+      await addCustomItem(cart.id)
+      const placed = await completeCustomCart(cart.id)
+      expect(placed.status).toBe(200)
+      const order = placed.data.order
+      expect(order.metadata[CUSTOM_ORDER_STATE_METADATA_KEY]).toBe(
+        "awaiting_proof"
+      )
+
+      const orderService = f.container.resolve(Modules.ORDER) as any
+      await orderService.updateOrders(order.id, {
+        metadata: {
+          ...(order.metadata ?? {}),
+          [CUSTOM_ORDER_STATE_METADATA_KEY]: "awaiting_payment",
+        },
+      })
+
+      for (const [path, body] of [
+        [`/store/custom-orders/${order.id}/payment-collection`, {}],
+        [
+          `/store/custom-orders/${order.id}/payment-sessions`,
+          { provider_id: "pp_system_default" },
+        ],
+        [`/store/custom-orders/${order.id}/pay`, {}],
+      ] as Array<[string, Record<string, unknown>]>) {
+        const res = await api.post(path, body, {
+          ...authHeaders(f.customerToken),
+          validateStatus: () => true,
+        })
+        expect(res.status).toBe(400)
+        expect(res.data.message).toBe(PROOFS_NOT_APPROVED)
+      }
+
+      expect(await getOrderState(order.id)).toBe("awaiting_payment")
+      const orderModule = f.container.resolve(Modules.ORDER) as any
+      const transactions = await orderModule.listOrderTransactions({
+        order_id: order.id,
+      })
+      expect(transactions).toHaveLength(0)
+    })
+
+    it("rejects payment providers that are not enabled in the order's region", async () => {
+      const { order } = await createAwaitingPaymentOrder()
+
+      for (const providerId of ["pp_stripe_stripe", "pp_adyen_eu"]) {
+        const res = await api.post(
+          `/store/custom-orders/${order.id}/payment-sessions`,
+          { provider_id: providerId },
+          {
+            ...authHeaders(f.customerToken),
+            validateStatus: () => true,
+          }
+        )
+        expect(res.status).toBe(400)
+        expect(res.data.message).toBe(PROVIDER_NOT_ENABLED)
+      }
+    })
+
+    it("keeps foreign orders and foreign payment sessions out of reach", async () => {
+      const { order } = await createAwaitingPaymentOrder()
+      const sessionRes = await api.post(
+        `/store/custom-orders/${order.id}/payment-sessions`,
+        { provider_id: "pp_system_default" },
+        authHeaders(f.customerToken)
+      )
+      expect(sessionRes.status).toBe(200)
+      const sessionId = sessionRes.data.payment_session.id
+
+      // Another signed-in customer cannot pay or inspect this order.
+      const authService = f.container.resolve(Modules.AUTH)
+      const foreignEmail = "foreign@test.com"
+      const foreignPassword = "foreignpass"
+      const foreignAuth = await authService.register("emailpass", {
+        url: "/auth/customer/emailpass/register",
+        headers: {},
+        query: {},
+        body: { email: foreignEmail, password: foreignPassword },
+        protocol: "http",
+      } as any)
+      await createCustomerAccountWorkflow(f.container).run({
+        input: {
+          authIdentityId: foreignAuth.authIdentity!.id,
+          customerData: {
+            email: foreignEmail,
+            first_name: "Foreign",
+            last_name: "Customer",
+          },
+        },
+      })
+      const { data: foreignLogin } = await api.post(
+        "/auth/customer/emailpass",
+        { email: foreignEmail, password: foreignPassword }
+      )
+      const foreignToken = foreignLogin.token
+
+      for (const [path, body] of [
+        [`/store/custom-orders/${order.id}/payment-collection`, {}],
+        [
+          `/store/custom-orders/${order.id}/payment-sessions`,
+          { provider_id: "pp_system_default" },
+        ],
+        [
+          `/store/custom-orders/${order.id}/payment-sessions/${sessionId}`,
+          { client_data: { payment_method: "pm_foreign" } },
+        ],
+        [`/store/custom-orders/${order.id}/pay`, {}],
+      ] as Array<[string, Record<string, unknown>]>) {
+        const res = await api.post(path, body, {
+          ...authHeaders(foreignToken),
+          validateStatus: () => true,
+        })
+        expect(res.status).toBe(404)
+        expect(res.data.message).toBe(ORDER_NOT_FOUND)
+      }
+
+      // A session from one order cannot be used to pay another order.
+      const { order: otherOrder } = await createAwaitingPaymentOrder()
+      const crossOrderPay = await api.post(
+        `/store/custom-orders/${otherOrder.id}/pay`,
+        { payment_session_id: sessionId },
+        { ...authHeaders(f.customerToken), validateStatus: () => true }
+      )
+      expect(crossOrderPay.status).toBe(404)
+      expect(crossOrderPay.data.message).toBe(PAYMENT_SESSION_NOT_FOUND)
+      expect(await getOrderState(otherOrder.id)).toBe("awaiting_payment")
     })
   },
 })

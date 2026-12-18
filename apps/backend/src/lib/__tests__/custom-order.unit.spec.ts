@@ -1,8 +1,11 @@
 import {
+  customOrderPaymentRejection,
+  isCapturedPayment,
   proofRevisionOrderEffect,
   readCustomOrderState,
   resolveCustomOrderState,
   shouldEnterAwaitingPayment,
+  shouldMarkCustomOrderPaid,
 } from "../custom-order"
 
 describe("resolveCustomOrderState", () => {
@@ -96,5 +99,68 @@ describe("proofRevisionOrderEffect", () => {
   it("leaves awaiting_proof and unlinked orders unchanged", () => {
     expect(proofRevisionOrderEffect("awaiting_proof")).toBe("unchanged")
     expect(proofRevisionOrderEffect(undefined)).toBe("unchanged")
+  })
+})
+
+describe("customOrderPaymentRejection", () => {
+  it("allows payment only in awaiting_payment with every proof approved", () => {
+    expect(
+      customOrderPaymentRejection({
+        state: "awaiting_payment",
+        allProofsApproved: true,
+      })
+    ).toBeNull()
+  })
+
+  it("rejects payment outside awaiting_payment", () => {
+    expect(
+      customOrderPaymentRejection({
+        state: "awaiting_proof",
+        allProofsApproved: true,
+      })
+    ).toBe("ORDER_NOT_AWAITING_PAYMENT")
+    expect(
+      customOrderPaymentRejection({
+        state: "paid",
+        allProofsApproved: true,
+      })
+    ).toBe("ORDER_NOT_AWAITING_PAYMENT")
+    expect(
+      customOrderPaymentRejection({
+        state: undefined,
+        allProofsApproved: true,
+      })
+    ).toBe("ORDER_NOT_AWAITING_PAYMENT")
+  })
+
+  it("rejects payment in awaiting_payment when a proof is not approved", () => {
+    expect(
+      customOrderPaymentRejection({
+        state: "awaiting_payment",
+        allProofsApproved: false,
+      })
+    ).toBe("PROOFS_NOT_APPROVED")
+  })
+})
+
+describe("shouldMarkCustomOrderPaid", () => {
+  it("moves only an awaiting_payment order to paid", () => {
+    expect(shouldMarkCustomOrderPaid("awaiting_payment")).toBe(true)
+    expect(shouldMarkCustomOrderPaid("awaiting_proof")).toBe(false)
+    expect(shouldMarkCustomOrderPaid("paid")).toBe(false)
+    expect(shouldMarkCustomOrderPaid(undefined)).toBe(false)
+  })
+})
+
+describe("isCapturedPayment", () => {
+  it("treats a captured timestamp or a capture row as paid", () => {
+    expect(isCapturedPayment({ captured_at: new Date() })).toBe(true)
+    expect(isCapturedPayment({ captures: [{ id: "capt_1" }] })).toBe(true)
+  })
+
+  it("does not treat an authorized-only or missing payment as paid", () => {
+    expect(isCapturedPayment({ captured_at: null, captures: [] })).toBe(false)
+    expect(isCapturedPayment(null)).toBe(false)
+    expect(isCapturedPayment(undefined)).toBe(false)
   })
 })
