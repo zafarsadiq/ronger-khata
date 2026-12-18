@@ -1,6 +1,8 @@
 import { Button } from "@modules/common/components/ui"
 import { useMemo } from "react"
 
+import { Dictionary } from "@lib/i18n"
+import { readCustomOrderState } from "@lib/util/custom-order"
 import Thumbnail from "@modules/products/components/thumbnail"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { convertToLocale } from "@lib/util/money"
@@ -8,9 +10,11 @@ import { HttpTypes } from "@medusajs/types"
 
 type OrderCardProps = {
   order: HttpTypes.StoreOrder
+  dict: Dictionary
 }
 
-const OrderCard = ({ order }: OrderCardProps) => {
+const OrderCard = ({ order, dict }: OrderCardProps) => {
+  const customState = readCustomOrderState(order.metadata)
   const numberOfLines = useMemo(() => {
     return (
       order.items?.reduce((acc, item) => {
@@ -25,8 +29,25 @@ const OrderCard = ({ order }: OrderCardProps) => {
 
   return (
     <div className="bg-white flex flex-col" data-testid="order-card">
-      <div className="uppercase text-large-semi mb-1">
-        #<span data-testid="order-display-id">{order.display_id}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+        <div className="uppercase text-large-semi">
+          #<span data-testid="order-display-id">{order.display_id}</span>
+        </div>
+        {customState && (
+          <span
+            className={
+              "rounded-full px-3 py-0.5 text-small-semi " +
+              (customState === "awaiting_proof"
+                ? "bg-[var(--rk-yellow)] text-[var(--rk-navy)]"
+                : customState === "awaiting_payment"
+                  ? "bg-[var(--rk-navy)] text-white"
+                  : "bg-emerald-600 text-white")
+            }
+            data-testid="order-custom-state"
+          >
+            {dict[`status.${customState}` as keyof Dictionary]}
+          </span>
+        )}
       </div>
       <div className="flex items-center divide-x divide-gray-200 text-small-regular text-ui-fg-base">
         <span className="pr-2" data-testid="order-created-at">

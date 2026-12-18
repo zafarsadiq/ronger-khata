@@ -97,7 +97,11 @@ export const bn: Dictionary = {
   "proofs.send": "পাঠান",
   "proofs.approve": "প্রুফ অ্যাপ্রুভ করুন",
   "proofs.approved": "সব প্রুফ অ্যাপ্রুভড। চালিয়ে যেতে অর্ডার করুন বা পেমেন্ট করুন।",
-  "proofs.toCheckout": "কার্টে যান",
+  "proofs.toCheckout": "চেকআউটে যান",
+  "proofs.viewOrder": "অর্ডার দেখুন",
+  "proofs.viewOrders": "আপনার অর্ডারগুলো দেখুন",
+  "proofs.readOnly":
+    "এই অর্ডারটি পরিশোধিত। প্রুফ ও ফিডব্যাক এখন শুধু দেখা যাবে।",
   "proofs.waiting": "আমরা আপনার প্রুফ তৈরি করছি। তৈরি হলে SMS ও ইমেইলে জানাব।",
   "checkout.continueToPayment": "পেমেন্টে যান",
   "checkout.continueToReview": "রিভিউতে যান",
@@ -112,6 +116,8 @@ export const bn: Dictionary = {
     "আমরা আপনার ফ্রি প্রুফ তৈরি করছি। অর্ডার পেজে প্রুফ দেখুন; অ্যাপ্রুভ করলে পেমেন্ট করতে পারবেন।",
   "order.awaitingPaymentHelp":
     "আপনার প্রুফ অ্যাপ্রুভড। প্রিন্ট শুরু করতে অর্ডার পেজ থেকে পেমেন্ট করুন।",
+  "order.proofSection": "প্রুফ ও ফিডব্যাক",
+  "order.artworkFile": "আর্টওয়ার্ক ফাইল",
   "nav.shop": "শপ",
   "nav.banners": "ব্যানার",
   "nav.faq": "সাহায্য",

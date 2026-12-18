@@ -1,4 +1,6 @@
 import { retrieveOrder } from "@lib/data/orders"
+import { listProofRequestsForOrder } from "@lib/data/proofs"
+import { getDictionary } from "@lib/i18n"
 import OrderDetailsTemplate from "@modules/order/templates/order-details-template"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -23,11 +25,23 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function OrderDetailPage(props: Props) {
   const params = await props.params
-  const order = await retrieveOrder(params.id).catch(() => null)
+  const [{ dict, locale }, order] = await Promise.all([
+    getDictionary(),
+    retrieveOrder(params.id).catch(() => null),
+  ])
 
   if (!order) {
     notFound()
   }
 
-  return <OrderDetailsTemplate order={order} />
+  const proofs = await listProofRequestsForOrder(order.id)
+
+  return (
+    <OrderDetailsTemplate
+      order={order}
+      dict={dict}
+      locale={locale}
+      proofs={proofs}
+    />
+  )
 }

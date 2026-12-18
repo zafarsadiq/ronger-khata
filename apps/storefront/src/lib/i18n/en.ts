@@ -96,7 +96,10 @@ export const en = {
   "proofs.approve": "Approve proof",
   "proofs.approved":
     "All proofs approved. Place or pay for your order to continue.",
-  "proofs.toCheckout": "Continue to cart",
+  "proofs.toCheckout": "Go to checkout",
+  "proofs.viewOrder": "View order",
+  "proofs.viewOrders": "View your orders",
+  "proofs.readOnly": "This order is paid. Proof and feedback are read-only.",
   "proofs.waiting": "We are preparing your proof. We will notify you by SMS and email.",
   "checkout.continueToPayment": "Continue to payment",
   "checkout.continueToReview": "Continue to review",
@@ -111,6 +114,8 @@ export const en = {
     "We are preparing your free proof. Review it on your order page; you can pay once you approve it.",
   "order.awaitingPaymentHelp":
     "Your proof is approved. Pay for your order from your order page to start printing.",
+  "order.proofSection": "Proof and feedback",
+  "order.artworkFile": "Artwork file",
   "nav.shop": "Shop",
   "nav.banners": "Banners",
   "nav.faq": "FAQ",

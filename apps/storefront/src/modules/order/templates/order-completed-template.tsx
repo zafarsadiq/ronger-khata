@@ -1,7 +1,7 @@
 import { Heading } from "@modules/common/components/ui"
 import { cookies as nextCookies } from "next/headers"
 
-import { Dictionary } from "@lib/i18n"
+import { AppLocale, Dictionary } from "@lib/i18n"
 import { readCustomOrderState } from "@lib/util/custom-order"
 import CartTotals from "@modules/common/components/cart-totals"
 import Help from "@modules/order/components/help"
@@ -15,11 +15,13 @@ import { HttpTypes } from "@medusajs/types"
 type OrderCompletedTemplateProps = {
   order: HttpTypes.StoreOrder
   dict: Dictionary
+  locale: AppLocale
 }
 
 export default async function OrderCompletedTemplate({
   order,
   dict,
+  locale,
 }: OrderCompletedTemplateProps) {
   const cookies = await nextCookies()
 
@@ -70,7 +72,7 @@ export default async function OrderCompletedTemplate({
           <Heading level="h2" className="flex flex-row text-3xl-regular">
             Summary
           </Heading>
-          <Items order={order} />
+          <Items order={order} dict={dict} locale={locale} />
           <CartTotals totals={order} />
           <ShippingDetails order={order} />
           <PaymentDetails order={order} />
