@@ -1,25 +1,10 @@
 "use client"
 
-import "@adyen/adyen-web/styles/adyen.css"
-
-import type {
-  AdditionalDetailsActions,
-  PaymentAction,
-  PaymentMethodsResponse,
-  ResultCode,
-  SubmitActions,
-} from "@adyen/adyen-web"
 import { isAdyen } from "@lib/constants"
-import { AdyenPaymentResult, submitAdyenPayment } from "@lib/data/adyen"
+import { submitAdyenPayment } from "@lib/data/adyen"
 import { HttpTypes } from "@medusajs/types"
-import { Button } from "@modules/common/components/ui"
 import { useParams } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
-import ErrorMessage from "../error-message"
-
-const clientKey = process.env.NEXT_PUBLIC_ADYEN_CLIENT_KEY
-const environment =
-  process.env.NEXT_PUBLIC_ADYEN_ENVIRONMENT === "live" ? "live" : "test"
+import AdyenDropin, { AdyenDropinResult } from "./adyen-dropin"
 
 type AdyenPaymentButtonProps = {
   cart: HttpTypes.StoreCart
@@ -34,133 +19,42 @@ const AdyenPaymentButton = ({
   notReady,
   "data-testid": dataTestId,
 }: AdyenPaymentButtonProps) => {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const { lang } = useParams()
 
   const session = cart.payment_collection?.payment_sessions?.find((s) =>
     isAdyen(s.provider_id)
   )
 
-  useEffect(() => {
-    if (!session || notReady || !clientKey || !containerRef.current) {
-      return
-    }
+  const submit = async (
+    clientData: Record<string, unknown>
+  ): Promise<AdyenDropinResult> => {
+    const result = await submitAdyenPayment(clientData)
 
-    let cancelled = false
-    let unmount: (() => void) | undefined
-
-    const handleResult = (
-      result: AdyenPaymentResult,
-      actions: SubmitActions | AdditionalDetailsActions
-    ) => {
-      if ("action" in result) {
-        actions.resolve({
-          resultCode: result.resultCode as ResultCode,
-          action: result.action as unknown as PaymentAction,
-        })
-        return
+    if ("action" in result) {
+      return {
+        type: "action",
+        resultCode: result.resultCode,
+        action: result.action,
       }
-
-      setErrorMessage(result.error)
-      actions.reject()
     }
 
-    const mount = async () => {
-      const { AdyenCheckout, Dropin, Card, ApplePay, GooglePay } = await import(
-        "@adyen/adyen-web"
-      )
-
-      const checkout = await AdyenCheckout({
-        clientKey,
-        environment,
-        locale: "en-US",
-        countryCode: cart.billing_address?.country_code?.toUpperCase(),
-        amount: {
-          value: session.data?.amount as number,
-          currency: session.data?.currency as string,
-        },
-        paymentMethodsResponse: session.data
-          ?.payment_methods as PaymentMethodsResponse,
-        onSubmit: async (state, _component, actions) => {
-          setErrorMessage(null)
-          handleResult(
-            await submitAdyenPayment({
-              payment_method: state.data.paymentMethod,
-              browser_info: state.data.browserInfo,
-              store_payment_method: state.data.storePaymentMethod,
-              origin: window.location.origin,
-              // Used when the shopper's bank redirects them for authentication.
-              return_url: `${window.location.origin}/api/payment-return?cart_id=${cart.id}&lang=${lang}`,
-            }),
-            actions
-          )
-        },
-        onAdditionalDetails: async (state, _component, actions) => {
-          handleResult(
-            await submitAdyenPayment({ details: state.data.details }),
-            actions
-          )
-        },
-        onError: (error) => {
-          // Closing a wallet's payment sheet isn't an error worth showing.
-          if (error.name !== "CANCEL") {
-            setErrorMessage("Could not process the payment. Please try again.")
-          }
-        },
-      })
-
-      if (cancelled || !containerRef.current) {
-        return
-      }
-
-      const dropin = new Dropin(checkout, {
-        paymentMethodComponents: [Card, ApplePay, GooglePay],
-        paymentMethodsConfiguration: {
-          card: {
-            hasHolderName: true,
-            holderNameRequired: true,
-            // Saving cards needs an account holder, which only logged-in customers have.
-            enableStoreDetails: !!session.data?.shopper_reference,
-          },
-        },
-      }).mount(containerRef.current)
-
-      unmount = () => dropin.unmount()
-    }
-
-    mount().catch(() => {
-      setErrorMessage("Could not load the payment methods.")
-    })
-
-    return () => {
-      cancelled = true
-      unmount?.()
-    }
-    // Drop-in is mounted once per session, so the shopper's input isn't lost when the cart refreshes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.id, notReady])
-
-  if (notReady) {
-    return (
-      <Button disabled size="large" data-testid={dataTestId}>
-        Place order
-      </Button>
-    )
+    return { type: "error", message: result.error }
   }
 
   return (
-    <>
-      <div ref={containerRef} data-testid={dataTestId} />
-      <ErrorMessage
-        error={
-          clientKey
-            ? errorMessage
-            : "Adyen client key is missing. Set the NEXT_PUBLIC_ADYEN_CLIENT_KEY environment variable."
-        }
-        data-testid="adyen-payment-error-message"
-      />
-    </>
+    <AdyenDropin
+      session={session}
+      amount={Number(session?.data?.amount ?? 0)}
+      currency={String(session?.data?.currency ?? "")}
+      countryCode={cart.billing_address?.country_code ?? undefined}
+      returnUrlPath={`/api/payment-return?cart_id=${cart.id}&lang=${lang}`}
+      notReady={notReady}
+      notReadyLabel="Place order"
+      onSubmit={submit}
+      onAdditionalDetails={submit}
+      data-testid={dataTestId}
+      errorTestId="adyen-payment-error-message"
+    />
   )
 }
 

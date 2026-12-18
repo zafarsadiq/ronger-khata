@@ -1,12 +1,15 @@
 import { retrieveOrder } from "@lib/data/orders"
+import { listCartPaymentMethods } from "@lib/data/payment"
 import { listProofRequestsForOrder } from "@lib/data/proofs"
 import { getDictionary } from "@lib/i18n"
+import { readCustomOrderState } from "@lib/util/custom-order"
 import OrderDetailsTemplate from "@modules/order/templates/order-details-template"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 type Props = {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ payment?: string }>
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -25,16 +28,25 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function OrderDetailPage(props: Props) {
   const params = await props.params
-  const [{ dict, locale }, order] = await Promise.all([
+  const [{ dict, locale }, order, search] = await Promise.all([
     getDictionary(),
     retrieveOrder(params.id).catch(() => null),
+    props.searchParams,
   ])
 
   if (!order) {
     notFound()
   }
 
-  const proofs = await listProofRequestsForOrder(order.id)
+  const customState = readCustomOrderState(order.metadata)
+  const paymentStatus = search?.payment
+
+  const [proofs, paymentMethods] = await Promise.all([
+    listProofRequestsForOrder(order.id),
+    customState === "awaiting_payment" && order.region_id
+      ? listCartPaymentMethods(order.region_id)
+      : Promise.resolve(null),
+  ])
 
   return (
     <OrderDetailsTemplate
@@ -42,6 +54,9 @@ export default async function OrderDetailPage(props: Props) {
       dict={dict}
       locale={locale}
       proofs={proofs}
+      paymentProviders={paymentMethods ?? []}
+      paymentFailed={paymentStatus === "failed"}
+      paymentPending={paymentStatus === "pending"}
     />
   )
 }

@@ -10,8 +10,20 @@ import {
   isStripeLike,
 } from "@lib/constants"
 
+type PaymentSessionLike = {
+  provider_id: string
+  status?: string | null
+  data?: Record<string, unknown>
+}
+
+type PaymentCollectionLike = {
+  payment_sessions?: PaymentSessionLike[] | null
+}
+
 type PaymentWrapperProps = {
-  cart: HttpTypes.StoreCart
+  /** Checkout passes the cart; the order page passes the order's payment collection. */
+  cart?: HttpTypes.StoreCart
+  paymentCollection?: PaymentCollectionLike | null
   children: React.ReactNode
 }
 
@@ -33,8 +45,13 @@ const getStripePromise = (key: string, stripeAccount?: string) => {
   return stripePromises.get(cacheKey)!
 }
 
-const PaymentWrapper: React.FC<PaymentWrapperProps> = ({ cart, children }) => {
-  const paymentSession = cart.payment_collection?.payment_sessions?.find(
+const PaymentWrapper: React.FC<PaymentWrapperProps> = ({
+  cart,
+  paymentCollection,
+  children,
+}) => {
+  const collection = paymentCollection ?? cart?.payment_collection
+  const paymentSession = collection?.payment_sessions?.find(
     (s) => s.status === "pending"
   )
 

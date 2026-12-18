@@ -9,6 +9,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import Help from "@modules/order/components/help"
 import Items from "@modules/order/components/items"
 import OrderDetails from "@modules/order/components/order-details"
+import OrderPayment from "@modules/order/components/order-payment"
 import OrderSummary from "@modules/order/components/order-summary"
 import ShippingDetails from "@modules/order/components/shipping-details"
 import React from "react"
@@ -18,6 +19,10 @@ type OrderDetailsTemplateProps = {
   dict: Dictionary
   locale: AppLocale
   proofs: ProofRequest[]
+  /** Region payment providers, loaded only while the order awaits payment. */
+  paymentProviders?: { id: string }[]
+  paymentFailed?: boolean
+  paymentPending?: boolean
 }
 
 const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
@@ -25,10 +30,16 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
   dict,
   locale,
   proofs,
+  paymentProviders = [],
+  paymentFailed = false,
+  paymentPending = false,
 }) => {
   const customState = readCustomOrderState(order.metadata)
   // Proof and Feedback become read-only once the custom order is paid.
   const readOnly = customState === "paid" || order.payment_status === "captured"
+  // Payment is only offered while the order is in Awaiting Payment; the
+  // section disappears once the order is paid and never shows in Awaiting Proof.
+  const showPayment = customState === "awaiting_payment"
 
   return (
     <div className="flex flex-col justify-center gap-y-4">
@@ -55,6 +66,16 @@ const OrderDetailsTemplate: React.FC<OrderDetailsTemplateProps> = ({
           readOnly={readOnly}
         />
         <ShippingDetails order={order} />
+        {showPayment && (
+          <OrderPayment
+            order={order}
+            dict={dict}
+            locale={locale}
+            paymentProviders={paymentProviders}
+            paymentFailed={paymentFailed}
+            paymentPending={paymentPending}
+          />
+        )}
         <OrderSummary order={order} />
         <Help />
       </div>
