@@ -61,6 +61,14 @@ export const en = {
   "error.FILE_REJECTED": "This file type or size isn’t accepted.",
   "error.PROOF_UPLOAD_BLOCKED_ORDER_PAID":
     "This order is already paid, so the proof can no longer be changed.",
+  "error.ORDER_NOT_FOUND": "We couldn’t find that order.",
+  "error.ORDER_NOT_AWAITING_PAYMENT": "This order isn’t waiting for payment.",
+  "error.PROOFS_NOT_APPROVED":
+    "Every custom sticker’s proof must be approved before payment.",
+  "error.PROVIDER_NOT_ENABLED":
+    "That payment method isn’t available for this order.",
+  "error.PAYMENT_SESSION_NOT_FOUND":
+    "Your payment session has expired. Please start payment again.",
   "error.NEED_FILE": "Upload your artwork first.",
   "error.LOGIN_REQUIRED": "Sign in to continue.",
   "error.GENERIC": "Something went wrong. Try again.",

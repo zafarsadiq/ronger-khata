@@ -21,6 +21,11 @@ import {
   PostQuantityPrices,
   PostQuote,
 } from "./store/custom-stickers/validators"
+import {
+  PostCustomOrderPaymentSession,
+  PostCustomOrderPaymentSessionClientData,
+  PostCustomOrderPay,
+} from "./store/custom-orders/validators"
 import { PostProofFeedback } from "./store/proofs/validators"
 import {
   PostProofReply,
@@ -136,6 +141,34 @@ export default defineMiddlewares({
       method: ["POST"],
       matcher: "/store/carts/:id/complete",
       middlewares: [rejectCustomCartCheckout],
+    },
+    // Paying an existing Custom Order. Every step verifies the signed-in
+    // customer owns the order before touching payment.
+    {
+      method: ["POST"],
+      matcher: "/store/custom-orders/:id/payment-collection",
+      middlewares: [customerAuth],
+    },
+    {
+      method: ["POST"],
+      matcher: "/store/custom-orders/:id/payment-sessions",
+      middlewares: [
+        customerAuth,
+        validateAndTransformBody(PostCustomOrderPaymentSession),
+      ],
+    },
+    {
+      method: ["POST"],
+      matcher: "/store/custom-orders/:id/payment-sessions/:session_id",
+      middlewares: [
+        customerAuth,
+        validateAndTransformBody(PostCustomOrderPaymentSessionClientData),
+      ],
+    },
+    {
+      method: ["POST"],
+      matcher: "/store/custom-orders/:id/pay",
+      middlewares: [customerAuth, validateAndTransformBody(PostCustomOrderPay)],
     },
     // Order metadata carries the custom order state. allowFields must be a
     // global middleware so it runs before query validation.

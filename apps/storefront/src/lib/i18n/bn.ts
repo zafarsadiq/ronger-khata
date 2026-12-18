@@ -63,6 +63,15 @@ export const bn: Dictionary = {
   "error.FILE_REJECTED": "ফাইল ধরন বা সাইজ গ্রহণযোগ্য নয়।",
   "error.PROOF_UPLOAD_BLOCKED_ORDER_PAID":
     "এই অর্ডারটি ইতিমধ্যে পরিশোধিত, তাই প্রুফ আর পরিবর্তন করা যাবে না।",
+  "error.ORDER_NOT_FOUND": "আমরা এই অর্ডারটি খুঁজে পাইনি।",
+  "error.ORDER_NOT_AWAITING_PAYMENT":
+    "এই অর্ডারটি এখন পেমেন্টের অপেক্ষায় নেই।",
+  "error.PROOFS_NOT_APPROVED":
+    "পেমেন্টের আগে প্রতিটি কাস্টম স্টিকারের প্রুফ অ্যাপ্রুভ হতে হবে।",
+  "error.PROVIDER_NOT_ENABLED":
+    "এই অর্ডারের জন্য ওই পেমেন্ট পদ্ধতিটি চালু নেই।",
+  "error.PAYMENT_SESSION_NOT_FOUND":
+    "আপনার পেমেন্ট সেশন শেষ হয়ে গেছে। আবার পেমেন্ট শুরু করুন।",
   "error.NEED_FILE": "আগে আর্টওয়ার্ক আপলোড করুন।",
   "error.LOGIN_REQUIRED": "চালিয়ে যেতে সাইন ইন করুন।",
   "error.GENERIC": "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",
