@@ -69,6 +69,8 @@ export const en = {
     "That payment method isn’t available for this order.",
   "error.PAYMENT_SESSION_NOT_FOUND":
     "Your payment session has expired. Please start payment again.",
+  "error.PAYMENT_DECLINED":
+    "Your payment was declined. Try again or use a different payment method.",
   "error.NEED_FILE": "Upload your artwork first.",
   "error.LOGIN_REQUIRED": "Sign in to continue.",
   "error.GENERIC": "Something went wrong. Try again.",
@@ -124,6 +126,18 @@ export const en = {
     "Your proof is approved. Pay for your order from your order page to start printing.",
   "order.proofSection": "Proof and feedback",
   "order.artworkFile": "Artwork file",
+  "order.paymentSection": "Payment",
+  "order.paymentDue": "Amount due",
+  "order.paymentTotalNote":
+    "You pay the full order total: items, delivery and discounts.",
+  "order.paymentLoading": "Loading payment methods…",
+  "order.payAmount": "Pay {amount}",
+  "order.paymentPending":
+    "Your payment is awaiting confirmation. Refresh this page in a moment.",
+  "order.paymentFailed":
+    "We couldn’t complete your payment. Please try again or use a different payment method.",
+  "order.paymentNoMethods":
+    "No payment methods are available right now. Please try again later.",
   "nav.shop": "Shop",
   "nav.banners": "Banners",
   "nav.faq": "FAQ",

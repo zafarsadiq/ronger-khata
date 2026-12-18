@@ -1,7 +1,13 @@
 import { sdk } from "@lib/config"
+import { isAdyen } from "@lib/constants"
 import { submitAdyenPayment } from "@lib/data/adyen"
 import { placeOrder } from "@lib/data/cart"
 import { getAuthHeaders, setCartId } from "@lib/data/cookies"
+import {
+  fetchOrderPaymentCollection,
+  payCustomOrder,
+  submitAdyenOrderPayment,
+} from "@lib/data/order-payment"
 import { HttpTypes } from "@medusajs/types"
 import { unstable_rethrow } from "next/navigation"
 import { NextRequest, NextResponse } from "next/server"
@@ -11,12 +17,14 @@ export async function GET(req: NextRequest) {
   const { origin, searchParams } = req.nextUrl
 
   const cartId = searchParams.get("cart_id")
+  const orderId = searchParams.get("order_id")
   const lang = searchParams.get("lang")
   const paymentIntent = searchParams.get("payment_intent")
   const paymentIntentClientSecret = searchParams.get(
     "payment_intent_client_secret"
   )
   const redirectStatus = searchParams.get("redirect_status")
+  const redirectResult = searchParams.get("redirectResult")
 
   // Without a valid language the middleware picks one and prefixes it; either
   // way every redirect below stays on this origin.
@@ -24,10 +32,81 @@ export async function GET(req: NextRequest) {
   const rejected = () =>
     NextResponse.redirect(`${origin}${prefix}/cart?error=payment_failed`)
 
+  // Returning from an off-site payment for an existing Custom Order. The
+  // order's payment session must be verified against this order before paying,
+  // and success lands on the normal order confirmation page.
+  if (orderId) {
+    const orderPath = `${origin}${prefix}/account/orders/details/${orderId}`
+    const orderFailed = () =>
+      NextResponse.redirect(`${orderPath}?payment=failed`)
+    const orderPending = () =>
+      NextResponse.redirect(`${orderPath}?payment=pending`)
+    const orderConfirmed = () =>
+      NextResponse.redirect(`${origin}${prefix}/order/${orderId}/confirmed`)
+
+    const collectionRes = await fetchOrderPaymentCollection(orderId)
+
+    if (!collectionRes.ok) {
+      return orderFailed()
+    }
+
+    const sessions =
+      collectionRes.payment_collection.payment_sessions ?? []
+
+    // Adyen returns the shopper here after a redirect, for example to their
+    // bank's authentication page, with the result to submit to the session.
+    if (redirectResult) {
+      const adyenSession = sessions.find((session) =>
+        isAdyen(session.provider_id)
+      )
+
+      if (!adyenSession) {
+        return orderFailed()
+      }
+
+      const result = await submitAdyenOrderPayment(orderId, adyenSession.id, {
+        details: { redirectResult },
+      })
+
+      if (!result.ok) {
+        return orderFailed()
+      }
+
+      return result.status === "captured" ? orderConfirmed() : orderPending()
+    }
+
+    if (!paymentIntent || !paymentIntentClientSecret) {
+      return orderFailed()
+    }
+
+    const session = sessions.find(
+      (paymentSession) => paymentSession.data?.id === paymentIntent
+    )
+
+    if (
+      !session ||
+      session.data?.client_secret !== paymentIntentClientSecret
+    ) {
+      return orderFailed()
+    }
+
+    // The customer backed out or the bank declined. Return to the order page
+    // so they can try again with the same or another payment method.
+    if (redirectStatus === "failed") {
+      return orderFailed()
+    }
+
+    const result = await payCustomOrder(orderId, session.id)
+
+    if (!result.ok) {
+      return orderFailed()
+    }
+
+    return result.paid ? orderConfirmed() : orderPending()
+  }
+
   // Adyen returns the shopper here after a redirect, for example to their bank's
   // authentication page, with the result to submit to the payment session.
-  const redirectResult = searchParams.get("redirectResult")
-
   if (cartId && redirectResult) {
     await setCartId(cartId)
 
