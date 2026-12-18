@@ -10,6 +10,8 @@ export const CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT =
   "CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT"
 export const CUSTOM_CART_REQUIRED = "CUSTOM_CART_REQUIRED"
 export const PROOF_REQUEST_MISSING = "PROOF_REQUEST_MISSING"
+export const PROOF_UPLOAD_BLOCKED_ORDER_PAID =
+  "PROOF_UPLOAD_BLOCKED_ORDER_PAID"
 
 export type CustomOrderState = "awaiting_proof" | "awaiting_payment" | "paid"
 
@@ -47,4 +49,37 @@ export function readCustomOrderState(
     CUSTOM_ORDER_STATES.includes(state as CustomOrderState)
     ? (state as CustomOrderState)
     : undefined
+}
+
+// A Proof Approval only moves an order that is still waiting for its last
+// outstanding proof. Orders already awaiting payment or paid stay untouched.
+export function shouldEnterAwaitingPayment(input: {
+  currentState: CustomOrderState | undefined
+  latestProofStatuses: Array<string | null | undefined>
+}): boolean {
+  return (
+    input.currentState === "awaiting_proof" &&
+    resolveCustomOrderState(input.latestProofStatuses) === "awaiting_payment"
+  )
+}
+
+// How a new Proof version affects a linked order: a paid order is final, an
+// awaitable order goes back to awaiting_proof, everything else is unchanged.
+export type ProofRevisionOrderEffect =
+  | "reject"
+  | "revert_to_awaiting_proof"
+  | "unchanged"
+
+export function proofRevisionOrderEffect(
+  currentState: CustomOrderState | undefined
+): ProofRevisionOrderEffect {
+  if (currentState === "paid") {
+    return "reject"
+  }
+
+  if (currentState === "awaiting_payment") {
+    return "revert_to_awaiting_proof"
+  }
+
+  return "unchanged"
 }

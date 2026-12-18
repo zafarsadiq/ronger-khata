@@ -1,6 +1,8 @@
 import {
+  proofRevisionOrderEffect,
   readCustomOrderState,
   resolveCustomOrderState,
+  shouldEnterAwaitingPayment,
 } from "../custom-order"
 
 describe("resolveCustomOrderState", () => {
@@ -36,5 +38,63 @@ describe("readCustomOrderState", () => {
     expect(readCustomOrderState({})).toBeUndefined()
     expect(readCustomOrderState({ custom_order_state: "unknown" })).toBeUndefined()
     expect(readCustomOrderState(null)).toBeUndefined()
+  })
+})
+
+describe("shouldEnterAwaitingPayment", () => {
+  it("moves an awaiting_proof order once every latest proof is approved", () => {
+    expect(
+      shouldEnterAwaitingPayment({
+        currentState: "awaiting_proof",
+        latestProofStatuses: ["approved", "approved"],
+      })
+    ).toBe(true)
+  })
+
+  it("keeps awaiting_proof while another custom item is unapproved", () => {
+    expect(
+      shouldEnterAwaitingPayment({
+        currentState: "awaiting_proof",
+        latestProofStatuses: ["approved", "proof_ready"],
+      })
+    ).toBe(false)
+  })
+
+  it("does not move an order already awaiting payment or paid", () => {
+    expect(
+      shouldEnterAwaitingPayment({
+        currentState: "awaiting_payment",
+        latestProofStatuses: ["approved"],
+      })
+    ).toBe(false)
+    expect(
+      shouldEnterAwaitingPayment({
+        currentState: "paid",
+        latestProofStatuses: ["approved"],
+      })
+    ).toBe(false)
+    expect(
+      shouldEnterAwaitingPayment({
+        currentState: undefined,
+        latestProofStatuses: ["approved"],
+      })
+    ).toBe(false)
+  })
+})
+
+describe("proofRevisionOrderEffect", () => {
+  it("rejects a Proof Revision on a paid order", () => {
+    expect(proofRevisionOrderEffect("paid")).toBe("reject")
+  })
+
+  it("reverts an awaiting_payment order to awaiting_proof", () => {
+    expect(proofRevisionOrderEffect("awaiting_payment")).toBe(
+      "revert_to_awaiting_proof"
+    )
+  })
+
+  it("leaves awaiting_proof and unlinked orders unchanged", () => {
+    expect(proofRevisionOrderEffect("awaiting_proof")).toBe("unchanged")
+    expect(proofRevisionOrderEffect(undefined)).toBe("unchanged")
   })
 })

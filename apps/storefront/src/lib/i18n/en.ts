@@ -59,6 +59,8 @@ export const en = {
   "error.BAD_SIZE": "Choose a size within the allowed range.",
   "error.BAD_QUANTITY": "Enter a quantity of 1 or more.",
   "error.FILE_REJECTED": "This file type or size isn’t accepted.",
+  "error.PROOF_UPLOAD_BLOCKED_ORDER_PAID":
+    "This order is already paid, so the proof can no longer be changed.",
   "error.NEED_FILE": "Upload your artwork first.",
   "error.LOGIN_REQUIRED": "Sign in to continue.",
   "error.GENERIC": "Something went wrong. Try again.",
