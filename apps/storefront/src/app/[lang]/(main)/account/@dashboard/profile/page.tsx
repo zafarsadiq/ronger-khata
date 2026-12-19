@@ -7,6 +7,7 @@ import ProfileName from "@modules/account/components/profile-name"
 import { notFound } from "next/navigation"
 import { listRegions } from "@lib/data/regions"
 import { retrieveCustomer } from "@lib/data/customer"
+import { listDistricts } from "@lib/data/districts"
 
 export const metadata: Metadata = {
   title: "Profile",
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 export default async function Profile() {
   const customer = await retrieveCustomer()
   const regions = await listRegions()
+  const districts = await listDistricts()
 
   if (!customer || !regions) {
     notFound()
@@ -40,7 +42,7 @@ export default async function Profile() {
         <Divider />
         {/* <ProfilePassword customer={customer} />
         <Divider /> */}
-        <ProfileBillingAddress customer={customer} regions={regions} />
+        <ProfileBillingAddress customer={customer} regions={regions} districts={districts} />
       </div>
     </div>
   )

@@ -11,13 +11,20 @@ type Input = {
 }
 
 // Type and size are checked here on the server before the file is stored.
+// Staff proof uploads are intentionally unrestricted: only customer artwork is
+// held to the configured limits.
 export const validateUploadStep = createStep(
   "validate-upload",
   async (input: Input) => {
-    const rules = getUploadRules()
+    if (input.scope === "artwork") {
+      const rules = getUploadRules()
 
-    if (!rules.mimeTypes.includes(input.mime_type) || input.size > rules.maxBytes) {
-      throw new MedusaError(MedusaError.Types.INVALID_DATA, "FILE_REJECTED")
+      if (
+        !rules.mimeTypes.includes(input.mime_type) ||
+        input.size > rules.maxBytes
+      ) {
+        throw new MedusaError(MedusaError.Types.INVALID_DATA, "FILE_REJECTED")
+      }
     }
 
     const safeName = input.filename.replace(/[^\w.\-]+/g, "_").slice(-80)

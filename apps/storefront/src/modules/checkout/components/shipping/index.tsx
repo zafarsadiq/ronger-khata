@@ -10,7 +10,7 @@ import Divider from "@modules/common/components/divider"
 import MedusaRadio from "@modules/common/components/radio"
 import { Button, clx, Heading, Text } from "@modules/common/components/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const PICKUP_OPTION_ON = "__PICKUP_ON"
 const PICKUP_OPTION_OFF = "__PICKUP_OFF"
@@ -38,7 +38,11 @@ function formatAddress(address: HttpTypes.StoreCartAddress) {
   }
 
   if (address.postal_code) {
-    ret += `, ${address.postal_code} ${address.city}`
+    ret += `, ${address.postal_code}`
+  }
+
+  if (address.city) {
+    ret += `, ${address.city}`
   }
 
   if (address.country_code) {
@@ -155,6 +159,42 @@ const Shipping: React.FC<ShippingProps> = ({
     setError(null)
   }, [isOpen])
 
+  const autoSelectedRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    const methods = _shippingMethods ?? []
+    if (methods.length !== 1) {
+      return
+    }
+
+    const option = methods[0]
+    const price =
+      option.price_type === "flat"
+        ? option.amount
+        : calculatedPricesMap[option.id]
+
+    if (typeof price !== "number") {
+      return
+    }
+
+    const existing = cart.shipping_methods?.[0]
+    if (
+      existing?.shipping_option_id === option.id &&
+      existing.amount === price
+    ) {
+      return
+    }
+
+    const key = `${option.id}:${price}:${cart.shipping_address?.city ?? ""}`
+    if (autoSelectedRef.current === key) {
+      return
+    }
+
+    autoSelectedRef.current = key
+    handleSetShippingMethod(option.id, "shipping")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calculatedPricesMap, cart.shipping_methods, cart.shipping_address?.city, _shippingMethods])
+
   return (
     <div className="bg-white">
       <div className="flex flex-row items-center justify-between mb-6">
@@ -193,10 +233,10 @@ const Shipping: React.FC<ShippingProps> = ({
           <div className="grid">
             <div className="flex flex-col">
               <span className="font-medium txt-medium text-ui-fg-base">
-                Shipping method
+                Delivery Charge
               </span>
               <span className="mb-4 text-ui-fg-muted txt-medium">
-                How would you like you order delivered
+                Delivery charge is set by your district
               </span>
             </div>
             <div data-testid="delivery-options-container">

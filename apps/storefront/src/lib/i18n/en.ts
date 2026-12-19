@@ -77,6 +77,8 @@ export const en = {
   "error.CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT":
     "This cart includes a custom sticker. Place your custom order without payment instead.",
   "error.CUSTOM_CART_REQUIRED": "This cart has no custom stickers.",
+  "error.DELIVERY_OPTION_UNAVAILABLE":
+    "Delivery is not available for this address.",
   "error.PROOF_REQUEST_MISSING":
     "We couldn’t find the proof request for a custom item. Add the sticker to your cart again.",
   "error.REQUEST_NOT_FOUND": "We couldn’t find that proof request.",

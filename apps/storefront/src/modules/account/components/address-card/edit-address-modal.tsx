@@ -9,6 +9,9 @@ import { PencilSquare as Edit, Trash } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import CountrySelect from "@modules/checkout/components/country-select"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
+import DistrictSelect, {
+  DistrictOption,
+} from "@modules/common/components/district-select"
 import Input from "@modules/common/components/input"
 import Modal from "@modules/common/components/modal"
 import { Button, Heading, Text, clx } from "@modules/common/components/ui"
@@ -19,12 +22,14 @@ type EditAddressProps = {
   region: HttpTypes.StoreRegion
   address: HttpTypes.StoreCustomerAddress
   isActive?: boolean
+  districts: DistrictOption[]
 }
 
 const EditAddress: React.FC<EditAddressProps> = ({
   region,
   address,
   isActive = false,
+  districts,
 }) => {
   const [removing, setRemoving] = useState(false)
   const [successState, setSuccessState] = useState(false)
@@ -91,10 +96,10 @@ const EditAddress: React.FC<EditAddressProps> = ({
               {address.address_2 && <span>, {address.address_2}</span>}
             </span>
             <span data-testid="address-postal-city">
-              {address.postal_code}, {address.city}
+              {address.postal_code ? `${address.postal_code}, ` : ""}
+              {address.city}
             </span>
             <span data-testid="address-province-country">
-              {address.province && `${address.province}, `}
               {address.country_code?.toUpperCase()}
             </span>
           </Text>
@@ -146,13 +151,6 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 />
               </div>
               <Input
-                label="Company"
-                name="company"
-                autoComplete="organization"
-                defaultValue={address.company || undefined}
-                data-testid="company-input"
-              />
-              <Input
                 label="Address"
                 name="address_1"
                 required
@@ -171,27 +169,18 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 <Input
                   label="Postal code"
                   name="postal_code"
-                  required
                   autoComplete="postal-code"
                   defaultValue={address.postal_code || undefined}
                   data-testid="postal-code-input"
                 />
-                <Input
-                  label="City"
+                <DistrictSelect
                   name="city"
+                  districts={districts}
                   required
-                  autoComplete="locality"
                   defaultValue={address.city || undefined}
-                  data-testid="city-input"
+                  data-testid="district-select"
                 />
               </div>
-              <Input
-                label="Province / State"
-                name="province"
-                autoComplete="address-level1"
-                defaultValue={address.province || undefined}
-                data-testid="state-input"
-              />
               <CountrySelect
                 name="country_code"
                 region={region}

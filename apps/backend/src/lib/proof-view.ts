@@ -7,7 +7,7 @@ import StickerModuleService from "../modules/sticker/service"
 // swapped for short-lived presigned download URLs; keys are never returned.
 export async function listProofViews(
   container: MedusaContainer,
-  filters: { customer_id?: string; id?: string } = {}
+  filters: { customer_id?: string; id?: string; order_id?: string } = {}
 ) {
   const service: StickerModuleService = container.resolve(STICKER_MODULE)
   const fileModule = container.resolve(Modules.FILE)

@@ -36,6 +36,10 @@ import {
 } from "./admin/proofs/validators"
 import { PutPricingRule } from "./admin/sticker-pricing/validators"
 import { PutStickerOptions } from "./admin/sticker-options/validators"
+import {
+  CreateDistrict,
+  UpdateDistrict,
+} from "./admin/districts/validators"
 
 const customerAuth = authenticate("customer", ["session", "bearer"])
 
@@ -44,18 +48,28 @@ const upload = multer({
   limits: { fileSize: getUploadRules().maxBytes },
 })
 
+// Staff proof uploads are not capped by type or size.
+const proofUpload = multer({
+  storage: multer.memoryStorage(),
+})
+
 // Multer rejects oversized files before the route runs; map that to the same
 // error code the client already translates.
-const uploadSingleFile = (req: Request, res: Response, next: NextFunction) => {
-  upload.single("file")(req, res, (err: unknown) => {
-    if (err) {
-      next(new MedusaError(MedusaError.Types.INVALID_DATA, "FILE_REJECTED"))
-      return
-    }
+const uploadSingleFileFrom =
+  (instance: ReturnType<typeof multer>) =>
+  (req: Request, res: Response, next: NextFunction) => {
+    instance.single("file")(req, res, (err: unknown) => {
+      if (err) {
+        next(new MedusaError(MedusaError.Types.INVALID_DATA, "FILE_REJECTED"))
+        return
+      }
 
-    next()
-  })
-}
+      next()
+    })
+  }
+
+const uploadSingleFile = uploadSingleFileFrom(upload)
+const uploadProofFile = uploadSingleFileFrom(proofUpload)
 
 // Paid checkout must never complete a cart containing a Custom Sticker: the
 // rejection happens before payment validation so the client gets the stable
@@ -202,7 +216,7 @@ export default defineMiddlewares({
     {
       method: ["POST"],
       matcher: "/admin/proofs/upload",
-      middlewares: [uploadSingleFile],
+      middlewares: [uploadProofFile],
     },
     {
       method: ["POST"],
@@ -223,6 +237,16 @@ export default defineMiddlewares({
       method: ["PUT"],
       matcher: "/admin/sticker-pricing",
       middlewares: [validateAndTransformBody(PutPricingRule)],
+    },
+    {
+      method: ["POST"],
+      matcher: "/admin/districts",
+      middlewares: [validateAndTransformBody(CreateDistrict)],
+    },
+    {
+      method: ["PATCH"],
+      matcher: "/admin/districts/:id",
+      middlewares: [validateAndTransformBody(UpdateDistrict)],
     },
   ],
 })

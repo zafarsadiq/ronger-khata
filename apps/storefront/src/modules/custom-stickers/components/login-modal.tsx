@@ -4,6 +4,7 @@ import { login } from "@lib/data/customer"
 import type { Dictionary } from "@lib/i18n"
 import type { SocialProvider } from "@lib/util/social-providers"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import SocialLoginButtons from "@modules/common/components/social-login-buttons"
 import { useEffect, useRef, useState, useTransition } from "react"
 
 type Props = {
@@ -36,14 +37,6 @@ export default function LoginModal({ dict, providers, onClose, onSuccess }: Prop
 
     return () => channel.close()
   }, [dict, onSuccess])
-
-  function social(provider: SocialProvider) {
-    setError("")
-
-    if (!window.open(`/auth/${provider}`, "rk-login", "width=500,height=650")) {
-      setError(dict["auth.blocked"])
-    }
-  }
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -86,20 +79,11 @@ export default function LoginModal({ dict, providers, onClose, onSuccess }: Prop
       {providers.length > 0 && (
         <>
           <div className="mt-4 flex flex-col gap-2">
-            {providers.map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => social(p)}
-                className={`${button} ${
-                  p === "google"
-                    ? "border border-ui-border-base bg-white text-black"
-                    : "bg-[#1877f2] text-white"
-                }`}
-              >
-                {dict[`auth.${p}`]}
-              </button>
-            ))}
+            <SocialLoginButtons
+              providers={providers}
+              dict={dict}
+              onError={setError}
+            />
           </div>
           <p className="mt-4 text-center text-small-regular">{dict["auth.or"]}</p>
         </>

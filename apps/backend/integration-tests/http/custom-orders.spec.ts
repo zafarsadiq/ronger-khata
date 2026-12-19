@@ -1223,6 +1223,83 @@ medusaIntegrationTestRunner({
       expect(await getOrderState(otherPlaced.data.order.id)).toBe("paid")
     })
 
+    it("filters admin proof requests by order_id", async () => {
+      const firstCart = await createCart()
+      await addShipping(firstCart.id)
+      const firstCustom = await addCustomItem(firstCart.id)
+      const firstPlaced = await completeCustomCart(firstCart.id)
+      expect(firstPlaced.status).toBe(200)
+      const firstOrder = firstPlaced.data.order
+
+      const secondCart = await createCart()
+      await addShipping(secondCart.id)
+      const secondCustom = await addCustomItem(secondCart.id)
+      const secondPlaced = await completeCustomCart(secondCart.id)
+      expect(secondPlaced.status).toBe(200)
+
+      const filtered = await api.get(
+        `/admin/proofs?order_id=${firstOrder.id}`,
+        { headers: { Authorization: `Bearer ${f.adminToken}` } }
+      )
+      expect(filtered.status).toBe(200)
+      expect(filtered.data.proof_requests).toHaveLength(1)
+      expect(filtered.data.proof_requests[0].id).toBe(
+        firstCustom.proof_request_id
+      )
+      expect(filtered.data.proof_requests[0].order_id).toBe(firstOrder.id)
+
+      const all = await api.get("/admin/proofs", {
+        headers: { Authorization: `Bearer ${f.adminToken}` },
+      })
+      const allIds = all.data.proof_requests.map((r: any) => r.id)
+      expect(allIds).toEqual(
+        expect.arrayContaining([
+          firstCustom.proof_request_id,
+          secondCustom.proof_request_id,
+        ])
+      )
+    })
+
+    it("allows admin proof uploads without customer MIME or size limits", async () => {
+      const cart = await createCart()
+      await addShipping(cart.id)
+      const custom = await addCustomItem(cart.id)
+      const placed = await completeCustomCart(cart.id)
+      expect(placed.status).toBe(200)
+
+      const form = new FormData()
+      form.append(
+        "file",
+        new Blob(["unknown bytes"], { type: "application/x-unknown-format" }),
+        "artwork.psd"
+      )
+      const upload = await api.post("/admin/proofs/upload", form, {
+        headers: { Authorization: `Bearer ${f.adminToken}` },
+      })
+      expect(upload.status).toBe(201)
+      expect(upload.data.upload.key).toContain("proof/")
+
+      const version = await api.post(
+        `/admin/proofs/${custom.proof_request_id}/versions`,
+        { file_key: upload.data.upload.key },
+        { headers: { Authorization: `Bearer ${f.adminToken}` } }
+      )
+      expect(version.status).toBe(201)
+      expect(version.data.proof.version).toBe(1)
+
+      const oversized = await uploadFileWorkflow(f.container).run({
+        input: {
+          scope: "proof",
+          owner_id: f.adminId,
+          filename: "large.psd",
+          mime_type: "application/x-unknown-format",
+          size: 100 * 1024 * 1024,
+          content: Buffer.from("x").toString("base64"),
+        },
+      })
+      expect(oversized.result.key).toContain("proof/")
+    })
+
     it("creates one payment collection for the full order total in awaiting_payment", async () => {
       const { order } = await createAwaitingPaymentOrder()
 

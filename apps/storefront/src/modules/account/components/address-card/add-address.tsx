@@ -9,14 +9,19 @@ import useToggleState from "@lib/hooks/use-toggle-state"
 import { HttpTypes } from "@medusajs/types"
 import CountrySelect from "@modules/checkout/components/country-select"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
+import DistrictSelect, {
+  DistrictOption,
+} from "@modules/common/components/district-select"
 import Input from "@modules/common/components/input"
 import Modal from "@modules/common/components/modal"
 
 const AddAddress = ({
   region,
+  districts,
 }: {
   region: HttpTypes.StoreRegion
   addresses: HttpTypes.StoreCustomerAddress[]
+  districts: DistrictOption[]
 }) => {
   const [successState, setSuccessState] = useState(false)
   const { state, open, close: closeModal } = useToggleState(false)
@@ -79,12 +84,6 @@ const AddAddress = ({
                 />
               </div>
               <Input
-                label="Company"
-                name="company"
-                autoComplete="organization"
-                data-testid="company-input"
-              />
-              <Input
                 label="Address"
                 name="address_1"
                 required
@@ -101,24 +100,16 @@ const AddAddress = ({
                 <Input
                   label="Postal code"
                   name="postal_code"
-                  required
                   autoComplete="postal-code"
                   data-testid="postal-code-input"
                 />
-                <Input
-                  label="City"
+                <DistrictSelect
                   name="city"
+                  districts={districts}
                   required
-                  autoComplete="locality"
-                  data-testid="city-input"
+                  data-testid="district-select"
                 />
               </div>
-              <Input
-                label="Province / State"
-                name="province"
-                autoComplete="address-level1"
-                data-testid="state-input"
-              />
               <CountrySelect
                 region={region}
                 name="country_code"

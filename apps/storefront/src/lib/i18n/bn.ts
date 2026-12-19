@@ -80,6 +80,8 @@ export const bn: Dictionary = {
   "error.CUSTOM_CART_REQUIRES_DEFERRED_CHECKOUT":
     "এই কার্টে কাস্টম স্টিকার আছে। পেমেন্ট ছাড়াই কাস্টম অর্ডার করুন।",
   "error.CUSTOM_CART_REQUIRED": "এই কার্টে কোনো কাস্টম স্টিকার নেই।",
+  "error.DELIVERY_OPTION_UNAVAILABLE":
+    "এই ঠিকানার জন্য ডেলিভারি উপলব্ধ নেই।",
   "error.PROOF_REQUEST_MISSING":
     "কাস্টম আইটেমের প্রুফ রিকোয়েস্ট পাওয়া যায়নি। স্টিকারটি আবার কার্টে যোগ করুন।",
   "error.REQUEST_NOT_FOUND": "প্রুফ রিকোয়েস্টটি পাওয়া যায়নি।",

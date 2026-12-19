@@ -14,13 +14,18 @@ type SummaryProps = {
 }
 
 function getCheckoutStep(cart: HttpTypes.StoreCart) {
+  // Carts with a Custom Sticker checkout and place the order on the address
+  // step in one action.
+  if (hasCustomItems(cart)) {
+    return "address"
+  }
+
   if (!cart?.shipping_address?.address_1 || !cart.email) {
     return "address"
   } else if (!cart?.shipping_methods?.length) {
     return "delivery"
   } else {
-    // Carts with a Custom Sticker have no payment step; they go to Review.
-    return hasCustomItems(cart) ? "review" : "payment"
+    return "payment"
   }
 }
 

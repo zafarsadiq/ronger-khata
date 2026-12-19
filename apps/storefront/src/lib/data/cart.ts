@@ -1,6 +1,7 @@
 "use server"
 
-import { getAppLocale } from "@lib/i18n"
+import { errorText, getAppLocale, getDictionary } from "@lib/i18n"
+import { hasCustomItems } from "@lib/util/custom-order"
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { HttpTypes } from "@medusajs/types"
@@ -16,6 +17,7 @@ import {
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "./locale-actions"
+import { listCartShippingMethods } from "./fulfillment"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -336,11 +338,14 @@ export async function submitPromotionForm(
 
 // TODO: Pass a POJO instead of a form entity here
 export async function setAddresses(currentState: unknown, formData: FormData) {
+  let cartId: string | undefined
+  let isCustomOrder = false
+
   try {
     if (!formData) {
       throw new Error("No form data found when setting addresses")
     }
-    const cartId = getCartId()
+    cartId = await getCartId()
     if (!cartId) {
       throw new Error("No existing cart found when setting addresses")
     }
@@ -351,11 +356,9 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         last_name: formData.get("shipping_address.last_name"),
         address_1: formData.get("shipping_address.address_1"),
         address_2: "",
-        company: formData.get("shipping_address.company"),
         postal_code: formData.get("shipping_address.postal_code"),
         city: formData.get("shipping_address.city"),
         country_code: formData.get("shipping_address.country_code"),
-        province: formData.get("shipping_address.province"),
         phone: formData.get("shipping_address.phone"),
       },
       email: formData.get("email"),
@@ -370,16 +373,41 @@ export async function setAddresses(currentState: unknown, formData: FormData) {
         last_name: formData.get("billing_address.last_name"),
         address_1: formData.get("billing_address.address_1"),
         address_2: "",
-        company: formData.get("billing_address.company"),
         postal_code: formData.get("billing_address.postal_code"),
         city: formData.get("billing_address.city"),
         country_code: formData.get("billing_address.country_code"),
-        province: formData.get("billing_address.province"),
         phone: formData.get("billing_address.phone"),
       }
-    await updateCart(data as HttpTypes.StoreUpdateCart)
+    const updatedCart = await updateCart(data as HttpTypes.StoreUpdateCart)
+    const cart = (await retrieveCart(cartId)) ?? updatedCart
+    isCustomOrder = hasCustomItems(cart)
+
+    if (isCustomOrder) {
+      const shippingMethods = await listCartShippingMethods(cartId)
+      const deliveryOption =
+        shippingMethods?.find((option) => option.price_type === "calculated") ??
+        shippingMethods?.[0]
+
+      if (!deliveryOption) {
+        const { dict } = await getDictionary()
+        return errorText(dict, "DELIVERY_OPTION_UNAVAILABLE")
+      }
+
+      await setShippingMethod({ cartId, shippingMethodId: deliveryOption.id })
+    }
   } catch (e) {
     return (e as Error).message
+  }
+
+  if (isCustomOrder && cartId) {
+    const { dict } = await getDictionary()
+    const res = await placeCustomOrder(cartId)
+
+    if (res && !res.ok) {
+      return errorText(dict, res.code)
+    }
+
+    return
   }
 
   redirect(`/${await getAppLocale()}/checkout?step=delivery`)

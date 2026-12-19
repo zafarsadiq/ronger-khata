@@ -1,3 +1,4 @@
+import { listDistricts } from "@lib/data/districts"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import { getDictionary } from "@lib/i18n"
@@ -21,6 +22,7 @@ export default async function CheckoutForm({
 
   const hasCustom = hasCustomItems(cart)
   const shippingMethods = await listCartShippingMethods(cart.id)
+  const districts = await listDistricts()
 
   if (!shippingMethods) {
     return null
@@ -40,24 +42,30 @@ export default async function CheckoutForm({
 
   return (
     <div className="w-full grid grid-cols-1 gap-y-8">
-      <Addresses cart={cart} customer={customer} />
-
-      <Shipping
+      <Addresses
         cart={cart}
-        availableShippingMethods={shippingMethods}
-        nextStep={hasCustom ? "review" : "payment"}
-        continueLabel={
-          hasCustom
-            ? dict["checkout.continueToReview"]
-            : dict["checkout.continueToPayment"]
-        }
+        customer={customer}
+        districts={districts}
+        isCustomOrder={hasCustom}
+        placeOrderLabel={dict["checkout.placeOrder"]}
       />
 
-      {!hasCustom && paymentMethods && (
-        <Payment cart={cart} availablePaymentMethods={paymentMethods} />
-      )}
+      {!hasCustom && (
+        <>
+          <Shipping
+            cart={cart}
+            availableShippingMethods={shippingMethods}
+            nextStep="payment"
+            continueLabel={dict["checkout.continueToPayment"]}
+          />
 
-      <Review cart={cart} dict={dict} />
+          {paymentMethods && (
+            <Payment cart={cart} availablePaymentMethods={paymentMethods} />
+          )}
+
+          <Review cart={cart} dict={dict} />
+        </>
+      )}
     </div>
   )
 }

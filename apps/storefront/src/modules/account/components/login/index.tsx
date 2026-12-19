@@ -1,16 +1,44 @@
+"use client"
+
 import { login } from "@lib/data/customer"
+import type { Dictionary } from "@lib/i18n"
+import type { SocialProvider } from "@lib/util/social-providers"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
-import { useActionState } from "react"
+import SocialLoginButtons from "@modules/common/components/social-login-buttons"
+import { useRouter } from "next/navigation"
+import { useActionState, useEffect, useState } from "react"
 
 type Props = {
   setCurrentView: (view: LOGIN_VIEW) => void
+  dict: Dictionary
+  providers: SocialProvider[]
 }
 
-const Login = ({ setCurrentView }: Props) => {
+const Login = ({ setCurrentView, dict, providers }: Props) => {
   const [message, formAction] = useActionState(login, null)
+  const router = useRouter()
+  const [socialError, setSocialError] = useState("")
+
+  useEffect(() => {
+    const channel = new BroadcastChannel("rk-auth")
+
+    channel.onmessage = ({ data }) => {
+      if (data === "success") {
+        router.refresh()
+      } else {
+        setSocialError(
+          dict[`auth.${data}` as keyof Dictionary] ?? dict["auth.failed"]
+        )
+      }
+    }
+
+    return () => channel.close()
+  }, [dict, router])
+
+  const formError = message?.state === "error" ? message.error : null
 
   return (
     <div
@@ -30,7 +58,25 @@ const Login = ({ setCurrentView }: Props) => {
           Please verify your email, then sign in.
         </div>
       )}
-      <form className="w-full" action={formAction}>
+      {providers.length > 0 && (
+        <div className="w-full">
+          <div className="flex flex-col gap-2">
+            <SocialLoginButtons
+              providers={providers}
+              dict={dict}
+              onError={setSocialError}
+            />
+          </div>
+          <p className="my-4 text-center text-small-regular text-ui-fg-base">
+            {dict["auth.or"]}
+          </p>
+        </div>
+      )}
+      <form
+        className="w-full"
+        action={formAction}
+        onSubmit={() => setSocialError("")}
+      >
         <div className="flex flex-col w-full gap-y-2">
           <Input
             label="Email"
@@ -51,7 +97,7 @@ const Login = ({ setCurrentView }: Props) => {
           />
         </div>
         <ErrorMessage
-          error={message?.state === "error" ? message.error : null}
+          error={socialError || formError}
           data-testid="login-error-message"
         />
         <SubmitButton data-testid="sign-in-button" className="w-full mt-6">

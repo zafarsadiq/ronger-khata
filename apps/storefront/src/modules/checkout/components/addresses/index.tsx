@@ -4,6 +4,7 @@ import useToggleState from "@lib/hooks/use-toggle-state"
 import compareAddresses from "@lib/util/compare-addresses"
 import { CheckCircleSolid } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
+import { DistrictOption } from "@modules/common/components/district-select"
 import Divider from "@modules/common/components/divider"
 import { Heading, Text } from "@modules/common/components/ui"
 import Spinner from "@modules/common/icons/spinner"
@@ -17,9 +18,15 @@ import { SubmitButton } from "../submit-button"
 const Addresses = ({
   cart,
   customer,
+  districts,
+  isCustomOrder = false,
+  placeOrderLabel = "Place order",
 }: {
   cart: HttpTypes.StoreCart | null
   customer: HttpTypes.StoreCustomer | null
+  districts: DistrictOption[]
+  isCustomOrder?: boolean
+  placeOrderLabel?: string
 }) => {
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -69,6 +76,7 @@ const Addresses = ({
               checked={sameAsBilling}
               onChange={toggleSameAsBilling}
               cart={cart}
+              districts={districts}
             />
 
             {!sameAsBilling && (
@@ -80,11 +88,11 @@ const Addresses = ({
                   Billing address
                 </Heading>
 
-                <BillingAddress cart={cart} />
+                <BillingAddress cart={cart} districts={districts} />
               </div>
             )}
             <SubmitButton className="mt-6" data-testid="submit-address-button">
-              Continue to delivery
+              {isCustomOrder ? placeOrderLabel : "Continue to delivery"}
             </SubmitButton>
             <ErrorMessage error={message} data-testid="address-error-message" />
           </div>
@@ -111,7 +119,9 @@ const Addresses = ({
                       {cart.shipping_address.address_2}
                     </Text>
                     <Text className="txt-medium text-ui-fg-subtle">
-                      {cart.shipping_address.postal_code},{" "}
+                      {cart.shipping_address.postal_code
+                        ? `${cart.shipping_address.postal_code}, `
+                        : ""}
                       {cart.shipping_address.city}
                     </Text>
                     <Text className="txt-medium text-ui-fg-subtle">
@@ -157,7 +167,9 @@ const Addresses = ({
                           {cart.billing_address?.address_2}
                         </Text>
                         <Text className="txt-medium text-ui-fg-subtle">
-                          {cart.billing_address?.postal_code},{" "}
+                          {cart.billing_address?.postal_code
+                            ? `${cart.billing_address.postal_code}, `
+                            : ""}
                           {cart.billing_address?.city}
                         </Text>
                         <Text className="txt-medium text-ui-fg-subtle">

@@ -4,6 +4,9 @@ import React, { useActionState, useEffect, useMemo } from "react"
 
 import Input from "@modules/common/components/input"
 import NativeSelect from "@modules/common/components/native-select"
+import DistrictSelect, {
+  DistrictOption,
+} from "@modules/common/components/district-select"
 
 import { addCustomerAddress, updateCustomerAddress } from "@lib/data/customer"
 import { HttpTypes } from "@medusajs/types"
@@ -12,11 +15,13 @@ import AccountInfo from "../account-info"
 type MyInformationProps = {
   customer: HttpTypes.StoreCustomer
   regions: HttpTypes.StoreRegion[]
+  districts: DistrictOption[]
 }
 
 const ProfileBillingAddress: React.FC<MyInformationProps> = ({
   customer,
   regions,
+  districts,
 }) => {
   const regionOptions = useMemo(() => {
     return (
@@ -76,13 +81,15 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
         <span>
           {billingAddress.first_name} {billingAddress.last_name}
         </span>
-        <span>{billingAddress.company}</span>
         <span>
           {billingAddress.address_1}
           {billingAddress.address_2 ? `, ${billingAddress.address_2}` : ""}
         </span>
         <span>
-          {billingAddress.postal_code}, {billingAddress.city}
+          {billingAddress.postal_code
+            ? `${billingAddress.postal_code}, `
+            : ""}
+          {billingAddress.city}
         </span>
         <span>{country}</span>
       </div>
@@ -118,12 +125,6 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
             />
           </div>
           <Input
-            label="Company"
-            name="company"
-            defaultValue={billingAddress?.company || undefined}
-            data-testid="billing-company-input"
-          />
-          <Input
             label="Phone"
             name="phone"
             type="phone"
@@ -150,23 +151,16 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
               label="Postal code"
               name="postal_code"
               defaultValue={billingAddress?.postal_code || undefined}
-              required
               data-testid="billing-postcal-code-input"
             />
-            <Input
-              label="City"
+            <DistrictSelect
               name="city"
-              defaultValue={billingAddress?.city || undefined}
+              districts={districts}
               required
-              data-testid="billing-city-input"
+              defaultValue={billingAddress?.city || undefined}
+              data-testid="billing-district-select"
             />
           </div>
-          <Input
-            label="Province"
-            name="province"
-            defaultValue={billingAddress?.province || undefined}
-            data-testid="billing-province-input"
-          />
           <NativeSelect
             name="country_code"
             defaultValue={billingAddress?.country_code || undefined}

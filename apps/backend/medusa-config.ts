@@ -43,6 +43,20 @@ module.exports = defineConfig({
   },
   modules: [
     { resolve: './src/modules/sticker' },
+    { resolve: './src/modules/district' },
+    {
+      resolve: '@medusajs/medusa/fulfillment',
+      dependencies: ['district'],
+      options: {
+        providers: [
+          { resolve: '@medusajs/medusa/fulfillment-manual', id: 'manual' },
+          {
+            resolve: './src/modules/district/providers/delivery-charge',
+            id: 'delivery',
+          },
+        ],
+      },
+    },
     {
       resolve: '@medusajs/medusa/auth',
       dependencies: [Modules.CACHE, ContainerRegistrationKeys.LOGGER],

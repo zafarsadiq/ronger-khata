@@ -6,6 +6,7 @@ import AddressBook from "@modules/account/components/address-book"
 
 import { getRegion } from "@lib/data/regions"
 import { retrieveCustomer } from "@lib/data/customer"
+import { listDistricts } from "@lib/data/districts"
 
 export const metadata: Metadata = {
   title: "Addresses",
@@ -16,6 +17,7 @@ export default async function Addresses() {
   const countryCode = DEFAULT_COUNTRY_CODE
   const customer = await retrieveCustomer()
   const region = await getRegion(countryCode)
+  const districts = await listDistricts()
 
   if (!customer || !region) {
     notFound()
@@ -30,7 +32,7 @@ export default async function Addresses() {
           like. Saving your addresses will make them available during checkout.
         </p>
       </div>
-      <AddressBook customer={customer} region={region} />
+      <AddressBook customer={customer} region={region} districts={districts} />
     </div>
   )
 }
